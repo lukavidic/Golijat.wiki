@@ -7,8 +7,8 @@ Ovdje razrađujemo 4 zahtjeva iz projektnog zadatka: šta se traži, kako mislim
 - **Mikrokontroler:** PIC24FJ64GA702
 - **WiFi modul:** ESP8266
 - **Napajanje:** 4×1.5 AA baterije
-- **Senzori udaljenosti:** HC-SR04 (ultrazvučni) + IR senzor (još ne znamo tačno koji)
-- **Platforma:** JoyCar autić, koji već ima svoju ploču sa drajverima motora. Našom pločom mu samo šaljemo komande preko I2C.
+- **Senzor za metu:** HC-SR04 (ultrazvučni ToF senzor) + eventualno jedan IR senzor
+- **Platforma:** JoyCar autić, koji već ima svoju ploču sa drajverima motora i svoje senzore (prepreke, linija, brzina). Našom pločom mu samo šaljemo komande preko I2C.
 
 ---
 
@@ -65,14 +65,15 @@ Vozilo treba da se kreće, da ne udara u prepreke i da senzorom prepozna metu.
 
 **Kako mislimo to uraditi:**
 - Vozilo se kreće samo, bez upravljanja iz aplikacije. Naš PIC sam odlučuje kako će se vozilo kretati (naprijed, nazad, lijevo, desno, stani) i te komande šalje JoyCar ploči preko I2C, a ona pokreće motore.
-- Senzori su podijeljeni po visini:
-  - **Gore, na visini mete:** senzor za detekciju mete. 
-  - **Dolje:** HC-SR04 i IR senzori prepreka koje JoyCar već ima, za izbjegavanje sudara.
-- Ako je prepreka preblizu, vozilo staje ili skreće.
+- Senzori su podijeljeni u dvije grupe:
+  - **Senzori JoyCar-a** (IR senzori prepreka, senzori linije, senzori brzine): služe za kretanje, izbjegavanje sudara i da vozilo ne padne sa poligona. Čitamo ih preko JoyCar ploče (I2C).
+  - **HC-SR04 (naš ToF senzor):** montiran na visini mete, služi za detekciju mete i mjerenje udaljenosti do nje. Ako dobijemo i IR senzor, on pomaže u detekciji mete.
+- Ako je prepreka preblizu ili je vozilo na ivici poligona, vozilo staje ili skreće.
 
 **Šta još ne znamo:**
-- Koji IR senzor dobijamo i kakav mu je domet?
-- Da li je HC-SR04 dovoljan kao "ToF senzor" iz zahtjeva? HC-SR04 radi na 5 V, a PIC na 3.3 V, pa to treba uskladiti.
+- Da li dobijamo IR senzor i koji?
+- HC-SR04 radi na 5 V, a PIC na 3.3 V, pa to treba uskladiti.
+- HC-SR04 "gleda" u širokom konusu (oko 30°). Testom treba provjeriti da na većoj udaljenosti ne hvata i niže objekte.
 
 ---
 
