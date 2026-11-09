@@ -66,7 +66,7 @@ Vozilo treba da se kreće, da ne udara u prepreke i da senzorom prepozna metu.
 **Kako mislimo to uraditi:**
 - Vozilo se kreće samo, bez upravljanja iz aplikacije. Naš PIC sam odlučuje kako će se vozilo kretati (naprijed, nazad, lijevo, desno, stani) i te komande šalje JoyCar ploči preko I2C, a ona pokreće motore.
 - Senzori su podijeljeni po visini:
-  - **Gore, na visini mete:** senzor za detekciju mete. Prijedlog je IR senzor, jer ima uži snop od HC-SR04.
+  - **Gore, na visini mete:** senzor za detekciju mete. 
   - **Dolje:** HC-SR04 i IR senzori prepreka koje JoyCar već ima, za izbjegavanje sudara.
 - Ako je prepreka preblizu, vozilo staje ili skreće.
 
