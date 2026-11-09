@@ -44,7 +44,7 @@ Naše vozilo treba samo da pronađe protivničko vozilo, okrene se prema meti na
 
 **Ideje za poboljšanje:**
 - **Traženje na osnovu zadnjeg položaja:** kad izgubimo metu, ne pravimo cijeli krug. Umjesto toga tražimo je malim manevrima cijelog auta lijevo-desno oko mjesta gdje smo je zadnji put vidjeli, svaki put malo šire. Pošto se meta ne može daleko pomjeriti za kratko vrijeme, ovako je brže ponovo nađemo.
-  - **Dodatak:** ako se zamasi prošire do oko 90° na svaku stranu, a meta se i dalje ne vidi, nema smisla ići u nedogled za manevrima pa  vozilo ponovo okreće u krug(360°) dok je ne nađe.
+  - **Dodatak:** ako se manevri prošire do preko 90° na svaku stranu, a meta se i dalje ne vidi, nema smisla ići u nedogled sa manevrima pa vozilo ponovo okreće u krug(360°) dok je ne nađe.
   - Na početku, dok vozilo još nijednom nije vidjelo metu, odmah se okreće u krug.
 - **Top uvijek napunjen:** odmah poslije ispaljivanja top se ponovo puni, i dok tražimo metu. Kad je uhvatimo, možemo odmah pucati.(metak uvijek u cijevi)
 - **Domet senzora i domet topa:** senzor vidi dalje nego što top može dobaciti.
