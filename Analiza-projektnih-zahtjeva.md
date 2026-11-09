@@ -6,7 +6,7 @@ Ovdje razrađujemo 4 zahtjeva iz projektnog zadatka: šta se traži, kako mislim
 
 - **Mikrokontroler:** PIC24FJ64GA702
 - **WiFi modul:** ESP8266
-- **Napajanje:** 4× AA baterije
+- **Napajanje:** 4×1.5 AA baterije
 - **Senzori udaljenosti:** HC-SR04 (ultrazvučni) + IR senzor (još ne znamo tačno koji)
 - **Platforma:** JoyCar autić, koji već ima svoju ploču sa drajverima motora. Našom pločom mu samo šaljemo komande preko I2C.
 
