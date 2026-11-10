@@ -25,14 +25,14 @@ Pravimo svoju upravljačku ploču koja će biti "mozak" JoyCar autića, a na njo
 - Na ploči je PIC24, koji upravlja svime.
 - Naša ploča se **ubada u slot na JoyCar ploči** (isti slot u koji ide micro:bit), pa ivica naše ploče mora imati oblik i kontakte kao micro:bit.
 - Motori i ostala elektronika autića su na posebnoj JoyCar ploči. Naš PIC joj šalje komande preko I2C.
-- Kroz slot ne ide samo I2C. Idu i drugi signali JoyCar-a (npr. senzori brzine, mjerenje napona baterije, LED svjetla, zvučnik). Neke od njih možemo iskoristiti, a na ostale moramo paziti da ih naša ploča ne ometa.
+- Kroz slot ne ide samo I2C. Idu i drugi signali JoyCar-a (npr. senzori brzine, mjerenje napona baterije, LED svjetla). Neke od njih možemo iskoristiti, a na ostale moramo paziti da ih naša ploča ne ometa.
 - Na ploči je i kolo za top: puni se kondenzator, a kad treba pucati, kondenzator se isprazni kroz zavojnicu i ona izbaci projektil.
 - PIC odlučuje kad se top puni, a kad puca, i mjeri napon na kondenzatoru da zna kad je top napunjen.
 
 **Šta još ne znamo:**
 - Top se naručuje. Šta tačno dolazi u kompletu: samo cijev sa zavojnicom ili i elektronika za punjenje (kondenzator, pločica)? Da li dolazi i projektil?
 - Na koliki napon se puni kondenzator za top?
-- Koja je revizija naše JoyCar ploče i šta tačno ide kroz koji kontakt slota?
+- Koja je verzija naše JoyCar ploče i šta tačno ide kroz koji kontakt slota?
 
 ---
 
@@ -44,7 +44,9 @@ Naše vozilo treba samo da pronađe protivničko vozilo, okrene se prema meti na
 **Kako mislimo to uraditi:**
 - Meta je jedini objekat na svojoj visini, a ostale prepreke su niže. Zato IR senzor (na servu) montiramo na visinu mete: sve što on vidi je meta.
 - **Traženje:** vozilo stoji, a servo okreće IR senzor lijevo-desno, kao radar. Ako servo pređe cijeli opseg i ne nađe metu, vozilo se okrene za pola kruga i servo traži ponovo.
-- **Okretanje prema meti:** kad IR senzor nađe metu, servo zna pod kojim uglom je ona. Vozilo se okreće prema meti, a servo je za to vrijeme prati (drži je u snopu). Kad servo dođe na sredinu, vozilo gleda pravo u metu, a samim tim i top.
+- **Okretanje prema meti:** kad IR senzor nađe metu, servo zna pod kojim uglom je ona. Vozilo se okreće prema meti, a servo se istovremeno vraća za isti ugao u suprotnu stranu, pa meta ostaje u snopu. Kad servo dođe na sredinu (0°), vozilo gleda pravo u metu, a samim tim i top. Dva načina da se ovo izvede (prvi je teži, drugi lakši):
+  1. **Praćenje:** dok se vozilo okreće, servo stalno ispravlja ugao da meta ostane u snopu. Vozilo se okreće dok servo ne dođe na 0°. Prednost: ako se meta u međuvremenu pomjeri, servo je i dalje prati. Pouzdanije je za pokretnu metu, ali je kod malo složeniji.
+  2. **Jednostavnija varijanta:** čim senzor nađe metu (npr. desno), servo se odmah vrati na 0°, a vozilo se okreće udesno dok senzor, sad fiksan na 0°, ponovo ne ugleda metu. Prednost: jednostavno. Mana: ako se meta za to vrijeme pomjeri, vozilo je može "preletjeti" i mora je tražiti ponovo.
 - **Prilaženje:** ako je meta dalje od dometa topa, vozilo prilazi samo dok meta ne uđe u domet.
 - **Potvrda i paljba:** HC-SR04 je fiksno montiran uz cijev topa i gleda pravo naprijed. Pucamo samo kad su ispunjena tri uslova: IR senzor (na sredini) vidi metu, HC-SR04 potvrdi da je meta ispred i u dometu, i top je napunjen.
 - Pošto se meta kreće, ovo se stalno ponavlja.
@@ -62,8 +64,8 @@ Naše vozilo treba samo da pronađe protivničko vozilo, okrene se prema meti na
 **Šta još ne znamo:**
 - Kolika je tačno visina mete i kolika joj je veličina?
 - Kakva su pravila (arena, broj hitaca)?
-- Kako izgleda arena: ima li zidove ili ogradu, i šta se nalazi iza ivice na visini mete (ljudi, namještaj)? IR senzor vidi do 150 cm, pa bi mogao "vidjeti" i nešto izvan arene. Zato očitavanja dalja od veličine arene ne smatramo metom.
-- Kako se projektil ponovo stavlja u cijev: ručno ili postoji spremnik za više hitaca? Ako se vraća ručno, poslije hica vozilo samo čeka, pa se strategija mijenja.
+- Kako izgleda poligon: ima li zidove ili ogradu, i šta se nalazi iza ivice na visini mete (ljudi, namještaj)? IR senzor vidi do 150 cm, pa bi mogao "vidjeti" i nešto izvan poligona. Zato očitavanja dalja od veličine poligona ne smatramo metom.
+- Kako se projektil ponovo stavlja u cijev: ručno ili postoji okvir za više hitaca? Ako se vraća ručno, poslije hica vozilo samo čeka, pa se strategija mijenja.
 - Koji servo motor koristimo (iz JoyCar kompleta ili drugi) i koliki mu je opseg okretanja?
 
 ---
@@ -76,10 +78,10 @@ Vozilo treba da se kreće, da ne udara u prepreke i da senzorom prepozna metu. A
 **Kako mislimo to uraditi:**
 - Vozilo se kreće samo, bez upravljanja iz aplikacije. Naš PIC sam odlučuje kako će se vozilo kretati (naprijed, nazad, lijevo, desno, stani) i te komande šalje JoyCar ploči preko I2C, a ona pokreće motore.
 - Senzori su podijeljeni u dvije grupe:
-  - **Senzori JoyCar-a** (IR senzori prepreka, senzori linije, senzori brzine): služe za kretanje, izbjegavanje sudara i da vozilo ne padne sa poligona. Čitamo ih preko JoyCar ploče (I2C) ili direktno kroz slot.
+  - **Senzori JoyCar-a** (IR senzori prepreka, senzori linije, senzori brzine): služe za kretanje, izbjegavanje sudara i da vozilo ne padne sa poligona. Čitamo ih preko JoyCar ploče (I2C).
   - **Senzori za metu:**
-    - **IR senzor na servu** (na visini mete): traži metu i daje ugao pod kojim je meta. Ima uzak snop, pa dobro određuje pravac.
-    - **HC-SR04** (fiksan, uz cijev topa): potvrđuje da je meta tačno ispred cijevi i mjeri udaljenost do nje. Ne zavisi od boje i materijala mete, za razliku od IR senzora.
+    - **IR senzor na servu** (na visini mete): traži metu, daje ugao pod kojim je meta i približnu udaljenost do nje. Ima uzak snop, pa dobro određuje pravac.
+    - **HC-SR04** (fiksan, uz cijev topa): potvrđuje da je meta tačno ispred cijevi i daje tačniju udaljenost. Linearan je i ne zavisi od boje i materijala mete, za razliku od IR senzora.
 - **Ivica poligona uvijek ima prednost:** kad senzori linije vide ivicu, vozilo odmah staje i povlači se, šta god da je radilo.
 - **Prepreke i protivničko vozilo:** protivničko vozilo je za senzore prepreka isto što i prepreka. Da vozilo ne bi skrenulo baš kad treba da puca:
   - prag za zaustavljanje pred preprekom mora biti manji od dometa topa, tako da vozilo puca prije nego što senzori prepreka reaguju,
@@ -88,11 +90,20 @@ Vozilo treba da se kreće, da ne udara u prepreke i da senzorom prepozna metu. A
 **Šta još ne znamo:**
 - HC-SR04 radi na 5 V, a PIC na 3.3 V. Treba uskladiti i napajanje i ECHO signal (vidi Arhitekturu, dio Napajanje).
 - IR senzor ispod 10 cm daje pogrešna očitavanja (bliski predmet izgleda kao dalek). Treba ga montirati tako da meta ne dođe tako blizu, ili to obraditi u kodu.
-- Izlaz IR senzora nije linearan, pa ga treba kalibrisati mjerenjem.
+- Izlaz IR senzora nije linearan: napon opada sa udaljenošću po krivoj (otprilike kao 1/udaljenost). Na malim udaljenostima mjerenje je precizno, a na velikim grublje. Zato senzor kalibrišemo u firmware fazi:
+  - predmet od materijala i boje kao prava meta postavljamo na poznate udaljenosti (npr. 10, 15, 20, 30 ... 150 cm),
+  - na svakoj udaljenosti PIC očita ADC vrijednost više puta, uzme prosjek i pošalje ga na računar (preko debug UART konektora),
+  - dobijamo tabelu "udaljenost → ADC vrijednost", koju upisujemo u firmware,
+  - u radu, PIC za izmjerenu ADC vrijednost nađe dvije susjedne tačke iz tabele i između njih izračuna udaljenost (linearna interpolacija).
 - HC-SR04 ima širok snop (datasheet obično navodi 15°, pa je cijeli konus oko 30°). Testom treba provjeriti da ne hvata i niže objekte.
 - Ako i protivnik koristi HC-SR04, njegov ultrazvuk (ista frekvencija, 40 kHz) može pokvariti naša mjerenja. Zato se ne oslanjamo na jedno očitavanje, nego tražimo da se IR i HC-SR04 slažu i da je meta viđena više puta zaredom.
 - Servo i motori prave smetnje na napajanju, pa i IR očitavanja mogu "skakati". Uzimamo prosjek više mjerenja.
-- Okretanje vozila za pola kruga (kad servo ne nađe metu u prednjoj polovini) ne mora biti precizno, jer servo poslije svakako pretraži širok opseg. Dovoljno je okretanje po vremenu, a vrijeme podešavamo testiranjem. Ako zatreba veća preciznost, koristimo senzore brzine na točkovima (kod starije revizije JoyCar-a čitaju se preko I2C-a, pa ne trebaju dodatne nožice).
+- **Okretanje vozila za pola kruga:** servo okreće IR senzor samo u prednjoj polovini (oko 180°), pa ne vidi šta je iza vozila. Ako servo pređe cijeli opseg i ne nađe metu, vozilo se okrene za otprilike pola kruga da servo pretraži i drugu polovinu.
+  - **Ovo okretanje ne mora biti precizno.** Svejedno je da li se vozilo okrene za 170° ili 200°, jer servo poslije toga ionako pretraži širok opseg, pa se pretrage preklapaju i meta se nađe.
+  - **Zato ga radimo po vremenu:** motori se pokrenu u suprotnim smjerovima (vozilo se vrti u mjestu) određenom brzinom, i to traje unaprijed određeno vrijeme (npr. 1s). Tačno vrijeme podesimo testiranjem na poligonu.
+  - **Mana:** brzina okretanja zavisi od napona baterija i podloge, pa se sa slabijim baterijama vozilo okrene manje (sporije). Ako zatreba, vrijeme se može automatski produžiti kad je napon baterije niži.
+  - **Rezerva, ako zatreba veća preciznost:** senzori brzine na točkovima (disk sa 20 rupa, 20 impulsa = jedan krug točka). PIC broji impulse i iz njih zna koliko se vozilo okrenulo.
+  - **Važno:** precizno okretanje prema meti ne ide po vremenu, nego preko servoa (vozilo se okreće dok servo ne dođe na 0°). Po vremenu ide samo ovo grubo okretanje kad meta nije u prednjoj polovini.
 
 ---
 
