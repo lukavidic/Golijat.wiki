@@ -1,6 +1,6 @@
 # Arhitektura sistema
 
-Ovdje opisujemo od kojih dijelova (blokova) se sistem sastoji, kako ti dijelovi međusobno komuniciraju, kako ide napajanje i kako se vozilo ponaša. Ovo je prva verzija i dopunjavaćemo je.
+Ovdje opisujemo od kojih dijelova (blokova) se sistem sastoji, kako ti dijelovi međusobno komuniciraju, kako ide napajanje i kako se vozilo ponaša. Stranicu dopunjavamo kako saznajemo više.
 
 ---
 
@@ -10,11 +10,12 @@ Ovdje opisujemo od kojih dijelova (blokova) se sistem sastoji, kako ti dijelovi 
 |---|---|---|
 | **PIC24FJ64GA702** | Naša ploča | "Mozak": odlučuje šta vozilo radi |
 | **ESP8266** | Naša ploča | WiFi veza sa aplikacijom |
-| **HC-SR04 (ToF senzor)** | Na visini mete, spojen na našu ploču | Detekcija mete i mjerenje udaljenosti do nje |
-| **IR senzor (opciono)** | Na visini mete, spojen na našu ploču | Pomoć u detekciji mete |
+| **IR distance click** (Sharp GP2Y0A60SZ0F) | U plastičnom kućištu na servu, na visini mete | Traženje mete i ugao pod kojim je meta |
+| **Servo motor** | Na autiću, nosi IR senzor | Okreće IR senzor lijevo-desno |
+| **HC-SR04** | Fiksan, uz cijev topa, gleda naprijed | Potvrda mete i tačna udaljenost prije paljbe |
 | **Elektromagnetski top** | Naša ploča + cijev sa zavojnicom | Puni se i ispaljuje projektil |
 | **JoyCar ploča** | Na autiću (već postoji) | Pokreće motore i čita senzore JoyCar-a |
-| **Senzori JoyCar-a** (prepreke, linija, brzina) | Na autiću (već postoje) | Izbjegavanje sudara, ivica poligona |
+| **Senzori JoyCar-a** (prepreke, linija, brzina) | Na autiću (već postoje) | Izbjegavanje sudara, ivica poligona, mjerenje okretanja |
 | **Napajanje** | Baterije 4× AA | Daje struju svim dijelovima |
 | **Aplikacija** | PC ili Android | START, STOP, prikaz log poruka |
 
@@ -24,10 +25,13 @@ Ovdje opisujemo od kojih dijelova (blokova) se sistem sastoji, kako ti dijelovi 
 flowchart LR
     APP["Aplikacija (PC/Android)"] <-->|WiFi| ESP[ESP8266]
     ESP <-->|UART| PIC[PIC24FJ64GA702]
-    HC["HC-SR04 (meta)"] <-->|"GPIO: TRIG, ECHO"| PIC
-    IR["IR senzor (opciono)"] -.->|"zavisi od senzora"| PIC
-    PIC -->|"GPIO: puni, pucaj"| TOP[Elektromagnetski top]
-    TOP -->|"ADC: napon kondenzatora"| PIC
+    IR["IR senzor (Sharp)"] -->|"ADC: udaljenost"| PIC
+    PIC -->|"GPIO: EN"| IR
+    PIC -->|"PWM: ugao"| SERVO[Servo motor]
+    SERVO -. nosi .-> IR
+    HC["HC-SR04 (uz cijev)"] <-->|"GPIO: TRIG, ECHO"| PIC
+    PIC -->|"GPIO: puni, pucaj, prazni"| TOP[Elektromagnetski top]
+    TOP -->|"ADC: napon kondenzatora (preko djelitelja)"| PIC
     PIC <-->|"I2C kroz slot"| JOY[JoyCar ploča]
     JOY --> MOT[Motori]
     JSEN["Senzori JoyCar-a (prepreke, linija, brzina)"] --> JOY
@@ -42,53 +46,73 @@ flowchart LR
 | Aplikacija ↔ ESP8266 | WiFi (postojeća mreža) | START, STOP, log poruke |
 | ESP8266 ↔ PIC | UART | Iste poruke, prosljeđene PIC-u |
 | PIC → JoyCar ploča | I2C (kroz slot) | Komande za motore |
-| JoyCar ploča → PIC | I2C (kroz slot) | Stanje senzora JoyCar-a (prepreke, linija, brzina) |
-| PIC ↔ HC-SR04 | GPIO (TRIG, ECHO) | PIC pošalje impuls na TRIG, senzor vrati impuls na ECHO čija dužina odgovara udaljenosti |
-| IR senzor → PIC | Zavisi od senzora (ADC ili I2C) | Udaljenost ili "vidi/ne vidi" |
-| PIC → top | GPIO | "puni" i "pucaj" |
-| Top → PIC | ADC | Napon na kondenzatoru (da znamo kad je napunjen) |
+| JoyCar ploča → PIC | I2C (kroz slot) | Stanje senzora JoyCar-a (prepreke, linija) |
+| JoyCar → PIC | Direktno kroz slot (zavisi od revizije) | Senzori brzine, napon baterije (provjerava se u issue-u za JoyCar) |
+| IR senzor → PIC | ADC (analogni napon) | Udaljenost. Napon opada sa udaljenošću, ali ne linearno |
+| PIC → IR senzor | GPIO (EN) | Uključivanje senzora (može i trajno na 3.3 V) |
+| PIC → servo | PWM, 50 Hz | Ugao: impuls ~1 ms = jedna krajnja pozicija, ~1.5 ms = sredina, ~2 ms = druga krajnja pozicija |
+| PIC ↔ HC-SR04 | GPIO (TRIG, ECHO) | PIC pošalje impuls na TRIG, senzor vrati impuls na ECHO čija dužina odgovara udaljenosti (mjeri se modulom Input Capture) |
+| PIC → top | GPIO | "puni", "pucaj" i "prazni" (ako pražnjenje nije pasivno) |
+| Top → PIC | ADC, preko djelitelja napona | Napon na kondenzatoru (da znamo kad je napunjen). Visok napon se ne smije dovesti direktno na PIC! |
 
 ### Koliko pinova PIC-u otprilike treba
 
-| Namjena | Broj pinova |
-|---|---|
-| I2C prema JoyCar-u | 2 |
-| UART prema ESP8266 | 2 |
-| HC-SR04 (TRIG, ECHO) | 2 |
-| IR senzor (opciono) | 1 |
-| Top (puni, pucaj, napon) | 3 |
-| Programiranje (ICSP) | 3 |
-| LED za debug | 1 |
-| **Ukupno** | **oko 14** |
+| Namjena | Broj pinova | Napomena |
+|---|---|---|
+| I2C prema JoyCar-u | 2 | Fiksne nožice, ne mogu se premještati |
+| UART prema ESP8266 | 2 | Mogu se mapirati (PPS) |
+| Reset ESP8266 | 1 | Opciono |
+| IR senzor (OUT, EN) | 2 | OUT mora na ADC nožicu, EN opciono |
+| Servo | 1 | Nožica sa PWM-om (Output Compare / MCCP) |
+| HC-SR04 (TRIG, ECHO) | 2 | ECHO na nožicu sa Input Capture, 5 V tolerantnu ili preko djelitelja |
+| Top (puni, pucaj, napon, prazni) | 3–4 | Napon na ADC nožicu |
+| Senzori brzine (kroz slot) | 2 | Opciono, zavisi od revizije JoyCar-a |
+| Napon baterije (kroz slot) | 1 | Opciono, ADC nožica |
+| Programiranje (ICSP: PGEC, PGED) | 2 | Plus MCLR, koja ionako ima svoju nožicu |
+| LED za debug | 1 | |
+| **Ukupno** | **oko 15–20** | |
 
-PIC24FJ64GA702 ima 28 nožica, pa pinova ima dovoljno.
+PIC24FJ64GA702 ima 28 nožica, ali je oko 7 zauzeto napajanjem, VCAP-om i MCLR-om, pa za ulaze/izlaze ostaje oko 21. **Pinova je dovoljno, ali tijesno.** Zato prvo planiramo obavezne, a opcione dodajemo ako ostane mjesta. Tačan raspored pravimo u tabeli pinova, kad bude gotov issue za PIC.
 
 ---
 
 ## 3. Napajanje
 
-Kroz slot (micro:bit ivicu) stiže samo 3.3 V, i to iz malog JoyCar regulatora koji je pravljen za micro:bit. Zato je ideja da napon baterija (~6 V) dovedemo **posebnim kablom** na našu ploču i iz njega napravimo sve napone koji nam trebaju. Slot koristimo samo za I2C i zajedničku masu.
+Kroz slot (micro:bit ivicu) vjerovatno stiže samo 3.3 V, i to iz malog JoyCar regulatora koji je pravljen za micro:bit (provjeravamo u issue-u za JoyCar). Zato je ideja da napon baterija (~6 V) dovedemo **posebnim kablom** na našu ploču i iz njega napravimo sve napone koji nam trebaju. Slot koristimo za I2C, signale JoyCar-a i zajedničku masu.
 
 ```mermaid
 flowchart TD
     BAT["Baterije 4× AA (~6 V), kablom na našu ploču"] --> REG3["LDO 3.3 V"]
-    BAT --> REG5["LDO 5 V"]
+    BAT --> SERVO["Servo motor (direktno sa baterija)"]
+    BAT --> HCP["5 V za HC-SR04 (vidi napomenu)"]
     BAT --> BOOST["Kolo za punjenje topa (podiže napon)"]
     REG3 --> PIC[PIC24]
     REG3 --> ESP[ESP8266]
-    REG5 --> HC[HC-SR04]
+    REG3 --> IR["IR senzor (Sharp)"]
+    HCP --> HC[HC-SR04]
     BOOST --> CAP["Kondenzator topa (visok napon)"]
 ```
 
 **Na šta pazimo:**
 - Masa (GND) naše ploče i JoyCar ploče mora biti zajednička (kroz slot), inače I2C neće raditi.
 - **LDO za 3.3 V** treba izdržati bar oko 500 mA (zbog ESP8266) i biti u kućištu koje podnosi malo toplote.
-- **LDO za 5 V** treba imati što manji dropout, da radi i kad se baterije isprazne.
-- **Boost za top** možda dolazi uz top. Ako pločica za punjenje dolazi u kompletu, na našoj ploči ostaju samo dva LDO-a.
-- LDO za 5 V treba na ulazu bar oko 5.2–5.3 V. Kad se baterije isprazne, HC-SR04 može dobiti manje od 5 V. Ako to bude problem, rješenje je HC-SR04P (verzija koja radi na 3.3 V).
-- PIC i ESP8266 rade na 3.3 V, a HC-SR04 na 5 V. ECHO signal sa HC-SR04 je 5 V, pa ga treba prilagoditi za ulaz PIC-a (ili koristiti pin koji podnosi 5 V).
-- ESP8266 povremeno vuče dosta struje (kad šalje preko WiFi-ja).
-- Punjenje topa vuče najviše struje. Napajanje mora biti takvo da se PIC i ESP ne resetuju dok se top puni.
+- **IR senzor** radi na 3.3 V (kratkospojnici PWR SEL na pločici su na strani 3.3V i tako ostaju). Zato je njegov izlaz bezbjedan za PIC i ne treba nikakvo prilagođenje.
+- **Servo** se napaja direktno sa baterija (obično radi na 4.8–6 V) i pri pokretanju vuče i nekoliko stotina mA. Signal sa PIC-a je 3.3 V, što servo uglavnom prihvata. Ako JoyCar ploča ima konektor za servo, možda ga napaja ona.
+- **5 V za HC-SR04 je problem.** 4× AA alkalne baterije pod opterećenjem brzo padnu na oko 4.8 V, pa LDO za 5 V veći dio vremena ne bi davao 5 V. Sa punjivim baterijama (4 × 1.2 V) ne bi radio nikad. Mogućnosti:
+  - **HC-SR04P**, verzija koja radi na 3.3 V. Ovo je najjednostavnije: nema 5 V i nema problema sa ECHO signalom.
+  - napajanje preko JoyCar-ovog konektora za ultrazvučni senzor (ako ga JoyCar napaja),
+  - mali boost na 5 V.
+- Ako HC-SR04 radi na 5 V, njegov ECHO signal je 5 V, pa ga treba prilagoditi (djelitelj napona) ili koristiti 5 V tolerantnu nožicu PIC-a.
+- **Boost za top** možda dolazi uz top. Ako pločica za punjenje dolazi u kompletu, na našoj ploči je ne pravimo.
+- **Baterije dijelimo sa motorima i servom.** Kad motori kreću, servo se okreće i top se puni u isto vrijeme, napon može kratko pasti i resetovati PIC ili ESP. Zato:
+  - na ulaz napajanja naše ploče stavljamo veće kondenzatore (nekoliko stotina µF),
+  - u firmware-u izbjegavamo punjenje topa baš dok motori kreću.
+- **Napon baterije** možemo mjeriti (JoyCar ima mjerenje napona baterije kroz slot) i slati log "baterija slaba".
+
+**Plan B (ako ne smijemo dovesti kabl sa JoyCar baterija):**
+- PIC, ESP i IR senzor napajamo sa 3.3 V iz slota (ako JoyCar izdrži struju).
+- Top dobija **posebne baterije** i svoj boost.
+- Za HC-SR04 koristimo HC-SR04P (radi na 3.3 V).
 
 ---
 
@@ -100,36 +124,49 @@ Vozilo je uvijek u tačno jednom stanju i prelazi u drugo kad se nešto desi.
 stateDiagram-v2
     [*] --> STOP
     STOP --> TRAZENJE: START iz aplikacije
-    TRAZENJE --> PRILAZENJE: vidi metu, van dometa topa
-    TRAZENJE --> PAUZA: vidi metu, u dometu topa
+    TRAZENJE --> OKRETANJE: IR senzor našao metu
+    OKRETANJE --> PRILAZENJE: poravnato, meta van dometa
+    OKRETANJE --> PAUZA: poravnato, meta u dometu
     PRILAZENJE --> PAUZA: meta ušla u domet
+    PRILAZENJE --> OKRETANJE: meta skrenula u stranu
+    PAUZA --> PALJBA: oba senzora potvrdila metu i top napunjen
+    PAUZA --> PRILAZENJE: meta se udaljila van dometa
+    PAUZA --> OKRETANJE: meta skrenula u stranu
+    PALJBA --> PAUZA: ispaljeno, top se puni, servo prati metu
+    OKRETANJE --> TRAZENJE: izgubio metu
     PRILAZENJE --> TRAZENJE: izgubio metu
-    PAUZA --> PALJBA: meta potvrđena i top napunjen
     PAUZA --> TRAZENJE: izgubio metu
-    PALJBA --> TRAZENJE: ispaljeno, top se ponovo puni
+    IZBJEGAVANJE --> TRAZENJE: ivica / prepreka izbjegnuta
 ```
 
-**STOP komanda iz aplikacije vodi u stanje STOP iz bilo kog stanja.**
+**Pravila koja važe uvijek (nisu nacrtana da dijagram ne bude zbrkan):**
+- **STOP** iz aplikacije ili **prekid WiFi veze** vodi u stanje STOP iz bilo kog stanja.
+- **Ivica poligona** ili prepreka (koja nije meta) vodi u stanje IZBJEGAVANJE iz bilo kog stanja osim STOP.
 
 | Stanje | Šta vozilo radi |
 |---|---|
 | **STOP** | Stoji, top se ne puni i kondenzator se prazni. Čeka START. |
-| **TRAŽENJE** | Traži metu: na početku okretanjem u krug, a kad je izgubi, malim zamasima oko zadnjeg položaja (pa u krug ako zamasi ne pomognu). Top se puni. |
-| **PRILAŽENJE** | Vozi prema meti dok ne uđe u domet topa. Senzori JoyCar-a paze na prepreke i ivicu poligona. |
-| **PAUZA** | Stane, sačeka kratko da se umiri i provjeri metu 2–3 puta zaredom. |
+| **TRAŽENJE** | Vozilo stoji, servo okreće IR senzor. Ako je meta upravo izgubljena, servo prvo pravi male zamahe oko zadnjeg ugla. Ako pređe cijeli opseg bez mete, vozilo se okrene za pola kruga i traži ponovo. Top se puni. |
+| **OKRETANJE** | Vozilo se okreće prema meti, a servo je prati. Kad servo dođe na sredinu, vozilo je poravnato sa metom. |
+| **PRILAŽENJE** | Vozi prema meti dok ne uđe u domet topa. Servo i dalje prati metu. |
+| **PAUZA** | Stane, sačeka kratko da se umiri i provjeri metu 2–3 puta zaredom (IR na sredini + HC-SR04). Ako top još nije napunjen, ostaje ovdje i prati metu. |
 | **PALJBA** | Ispali projektil i pošalje log poruku. |
+| **IZBJEGAVANJE** | Stane i povuče se od ivice ili prepreke. Ima prednost nad svim ostalim. |
 
-U svakom stanju vozilo šalje log poruke aplikaciji (npr. "meta pronađena", "ispaljeno").
+U svakom stanju vozilo šalje log poruke aplikaciji (npr. "meta pronađena", "ispaljeno", "baterija slaba").
+
+**Napomena:** ako se ispostavi da se projektil u cijev vraća ručno, poslije stanja PALJBA dodajemo stanje ČEKANJE (vozilo stoji dok neko ne vrati projektil).
 
 ---
 
 ## Šta još ne znamo
 
-- Smijemo li napon baterija dovesti kablom direktno na našu ploču?
-- Koji tačno kontakti na micro:bit ivici su GND, SCL i SDA (raspored za našu ivicu)?
-- HC-SR04 priključujemo na našu ploču, onda sami pravimo 5 V preko LDO? 
-- Da li dobijamo IR senzor, koji i kako se povezuje (analogni izlaz ili I2C)?
-- Šta dolazi u kompletu topa i na koji napon se puni kondenzator?
+- Smijemo li napon JoyCar baterija dovesti kablom direktno na našu ploču, ili top treba posebne baterije?
+- Koje baterije koristimo: alkalne ili punjive? (bitno zbog 5 V za HC-SR04)
+- Šta piše na JoyCar šemi za našu reviziju ploče: koje napone pravi regulator, šta ide kroz koji kontakt slota (I2C, senzori brzine, napon baterije, ultrazvučni senzor, servo) i da li postoje pull-up otpornici na I2C?
+- Koji servo koristimo, kako se napaja i da li JoyCar ploča ima konektor za njega?
+- HC-SR04 priključujemo na našu ploču (onda rješavamo 5 V) ili na JoyCar-ov konektor za ultrazvučni senzor? Možemo li dobiti HC-SR04P?
+- Šta dolazi u kompletu topa, na koji napon se puni kondenzator i kako se projektil vraća u cijev?
 
 ## Šta dalje
 
