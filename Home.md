@@ -1,4 +1,8 @@
 Welcome to the Golijat wiki!
 
+Autonomna mobilna platforma sa integrisanim elektromagnetskim topom. Projekat iz predmeta Računarska elektronika/Mikrokontrolerski sistemi: vozilo na JoyCar platformi sa našom upravljačkom pločom (PIC24), koje samo traži i gađa metu na protivničkom vozilu, a pokreće se i zaustavlja preko WiFi aplikacije.
+
+## Stranice
 - [[Analiza projektnih zahtjeva]]
 - [[Arhitektura sistema]]
+- [[Odluke i odgovori]]
