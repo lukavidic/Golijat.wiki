@@ -62,6 +62,7 @@ Naše vozilo treba samo da pronađe protivničko vozilo, okrene se prema meti na
 **Šta još ne znamo:**
 - Kolika je tačno visina mete i kolika joj je veličina?
 - Kakva su pravila (arena, broj hitaca)?
+- Kako izgleda arena: ima li zidove ili ogradu, i šta se nalazi iza ivice na visini mete (ljudi, namještaj)? IR senzor vidi do 150 cm, pa bi mogao "vidjeti" i nešto izvan arene. Zato očitavanja dalja od veličine arene ne smatramo metom.
 - Kako se projektil ponovo stavlja u cijev: ručno ili postoji spremnik za više hitaca? Ako se vraća ručno, poslije hica vozilo samo čeka, pa se strategija mijenja.
 - Koji servo motor koristimo (iz JoyCar kompleta ili drugi) i koliki mu je opseg okretanja?
 
@@ -89,7 +90,9 @@ Vozilo treba da se kreće, da ne udara u prepreke i da senzorom prepozna metu. A
 - IR senzor ispod 10 cm daje pogrešna očitavanja (bliski predmet izgleda kao dalek). Treba ga montirati tako da meta ne dođe tako blizu, ili to obraditi u kodu.
 - Izlaz IR senzora nije linearan, pa ga treba kalibrisati mjerenjem.
 - HC-SR04 ima širok snop (datasheet obično navodi 15°, pa je cijeli konus oko 30°). Testom treba provjeriti da ne hvata i niže objekte.
-- Okretanje vozila za pola kruga (kad servo ne nađe metu u prednjoj polovini) ne mora biti precizno, jer servo poslije svakako pretraži širok opseg. Dovoljno je okretanje po vremenu, a vrijeme podešavamo testiranjem. Senzori brzine su opcija ako zatreba veća preciznost.
+- Ako i protivnik koristi HC-SR04, njegov ultrazvuk (ista frekvencija, 40 kHz) može pokvariti naša mjerenja. Zato se ne oslanjamo na jedno očitavanje, nego tražimo da se IR i HC-SR04 slažu i da je meta viđena više puta zaredom.
+- Servo i motori prave smetnje na napajanju, pa i IR očitavanja mogu "skakati". Uzimamo prosjek više mjerenja.
+- Okretanje vozila za pola kruga (kad servo ne nađe metu u prednjoj polovini) ne mora biti precizno, jer servo poslije svakako pretraži širok opseg. Dovoljno je okretanje po vremenu, a vrijeme podešavamo testiranjem. Ako zatreba veća preciznost, koristimo senzore brzine na točkovima (kod starije revizije JoyCar-a čitaju se preko I2C-a, pa ne trebaju dodatne nožice).
 
 ---
 
@@ -103,7 +106,7 @@ Aplikacija na računaru ili telefonu treba da pokrene (START) i zaustavi (STOP) 
 - ESP8266 je spojen na PIC i spaja se na postojeću WiFi mrežu, kao i uređaj sa aplikacijom.
 - Aplikacija šalje START ili STOP, a vozilo šalje poruke tipa "meta pronađena", "top napunjen", "ispaljeno", "baterija slaba".
 - STOP odmah zaustavlja vozilo i prekida punjenje topa (zbog bezbjednosti).
-- **Ako se WiFi veza prekine**, vozilo prelazi u STOP (zbog bezbjednosti).
+- **Ako se WiFi veza prekine**, vozilo prelazi u STOP (zbog bezbjednosti). Da bi vozilo uopšte primijetilo prekid, aplikacija povremeno šalje kratku poruku "tu sam" (npr. svake sekunde). Ako vozilo nekoliko sekundi ne dobije ništa, smatra da je veza prekinuta.
 - Prvo se dogovorimo kako izgledaju poruke (posebna wiki stranica "Protokol poruka"). Onda se aplikacija može praviti odvojeno od ostatka.
 
 **Šta još ne znamo:**
