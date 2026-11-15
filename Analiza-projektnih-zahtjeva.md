@@ -116,7 +116,6 @@ Vozilo treba da se kreće, da ne udara u prepreke i da senzorom prepozna metu. A
   - **Ovo okretanje ne mora biti precizno.** Svejedno je da li se vozilo okrene za 170° ili 200°, jer servo poslije toga ionako pretraži širok opseg, pa se pretrage preklapaju i meta se nađe.
   - **Zato ga radimo po vremenu:** motori se pokrenu u suprotnim smjerovima (vozilo se vrti u mjestu) određenom brzinom, i to traje unaprijed određeno vrijeme (npr. 1s). Tačno vrijeme podesimo testiranjem na poligonu.
   - **Mana:** brzina okretanja zavisi od napona baterija i podloge, pa se sa slabijim baterijama vozilo okrene manje (sporije). Ako zatreba, vrijeme se može automatski produžiti kad je napon baterije niži.
-  - **Rezerva, ako zatreba veća preciznost:** senzori brzine na točkovima (disk sa 20 rupa, 20 impulsa = jedan krug točka). PIC broji impulse i iz njih zna koliko se vozilo okrenulo. Kod starije revizije JoyCar-a čitaju se preko I2C-a, pa ih PIC mora čitati dovoljno često da ne propusti impuls.
   - **Važno:** precizno okretanje prema meti ne ide po vremenu, nego preko IR senzora na servu (vozilo se okreće dok senzor, sa servom na 0°, ne gleda u metu). Po vremenu ide samo ovo grubo okretanje kad meta nije u prednjoj polovini.
 
 ---
