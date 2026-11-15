@@ -136,7 +136,7 @@ Aplikacija na računaru ili telefonu treba da pokrene (START) i zaustavi (STOP) 
 
 **Šta još ne znamo:**
 - Kako tačno izgledaju poruke između aplikacije i vozila (dogovaramo u timu)?
-- Na koju WiFi mrežu se spajamo? Naziv i lozinka mreže upisuju se u firmware. Treba obična mreža sa lozinkom. Mreže na koje se prijavljuje korisničkim imenom (npr. eduroam) mogu biti problem za ESP8266.
+- Na koju WiFi mrežu se spajamo? Naziv i lozinka mreže upisuju se u firmware. Treba obična mreža sa lozinkom.
 - Kako aplikacija sazna adresu (IP) vozila na mreži i ko se kome javlja (ko je server)? Dogovaramo uz protokol poruka.
 
 ---
