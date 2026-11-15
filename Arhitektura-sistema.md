@@ -52,13 +52,31 @@ flowchart LR
 | PIC → JoyCar ploča | I2C (kroz slot) | Komande za motore |
 | JoyCar ploča → PIC | I2C (kroz slot) | Stanje senzora JoyCar-a (prepreke, linija) |
 | JoyCar → PIC | I2C (kroz slot) | Senzori brzine: kod starije revizije JoyCar-a (≤ 1.2) idu preko IO expandera, pa ih čitamo preko I2C-a bez dodatnih nožica. Kod revizije 1.3 i novije idu direktno kroz slot (kontakti P14 i P15) |
-| JoyCar → PIC | Direktno kroz slot | Napon baterije (kontakt P2, uključuje se kratkospojnikom BAT na JoyCar ploči; provjerava se u issue-u za JoyCar) |
+| JoyCar → PIC | Direktno kroz slot | Napon baterije, podijeljen oko 2.8 puta, pa je bezbjedan za PIC (kontakt P2, uključuje se kratkospojnikom BAT na JoyCar ploči) |
 | IR senzor → PIC | ADC (analogni napon) | Udaljenost. Napon opada sa udaljenošću, ali ne linearno |
 | PIC → IR senzor | GPIO (EN) | Uključivanje senzora (može i trajno na 3.3 V) |
 | PIC → servo | PWM, 50 Hz | Ugao: impuls ~1 ms = jedna krajnja pozicija, ~1.5 ms = sredina, ~2 ms = druga krajnja pozicija |
 | PIC ↔ HC-SR04 | GPIO (TRIG, ECHO) | PIC pošalje impuls na TRIG, senzor vrati impuls na ECHO čija dužina odgovara udaljenosti (mjeri se modulom Input Capture) |
 | PIC → top | GPIO | "puni", "pucaj" i, opciono, "prazni" (brže aktivno pražnjenje; stalni otpornik za pražnjenje postoji u svakom slučaju) |
 | Top → PIC | ADC, preko djelitelja napona | Napon na kondenzatoru (da znamo kad je napunjen). Visok napon se ne smije dovesti direktno na PIC! |
+
+### Kontakti slota
+
+Imena kontakata (P0, P1...) su ista kao na micro:bit-u. Tabela je napravljena po zvaničnoj Joy-IT biblioteci za JoyCar. Prije crtanja šeme potvrđujemo je na JoyCar šemi (issue za JoyCar).
+
+| Kontakt | JoyCar ga koristi za | Šta mi radimo |
+|---|---|---|
+| P19, P20 | I2C (SCL, SDA): motori i senzori JoyCar-a | Koristimo |
+| P1 | Servo 1 | Servo sa IR senzorom, ako ga priključimo na JoyCar |
+| P13 | Servo 2 | Ne koristimo |
+| P8, P12 | Ultrazvučni senzor (TRIG, ECHO) | HC-SR04, ako ga priključimo na JoyCar |
+| P2 | Napon baterije, podijeljen oko 2.8 puta (kratkospojnik BAT) | Opciono, na ADC nožicu |
+| P14, P15 | Senzori brzine, samo kod revizije 1.3 i novije | Zavisi od revizije |
+| P0 | LED svjetla (8 adresabilnih LED) | Ne koristimo. Otpornik prema masi, da se LED ne pale nasumično |
+| P16 | Zvučnik (kratkospojnik SPK) | Ne koristimo. Skidamo kratkospojnik SPK |
+| 3V | 3.3 V sa JoyCar ploče (provjeriti) | Ne spajamo sa našim LDO-om (vidi Napajanje) |
+| GND | Masa | Zajednička masa |
+| Ostali | Ništa | Ostaju nespojeni |
 
 ### Koliko pinova PIC-u otprilike treba
 
@@ -105,6 +123,7 @@ Dijagram prikazuje varijantu u kojoj sve napajamo sami. Ako servo i HC-SR04 prik
 
 **Na šta pazimo:**
 - Masa (GND) naše ploče i JoyCar ploče mora biti zajednička (kroz slot), inače I2C neće raditi.
+- **Pull-up otpornici na I2C:** micro:bit ih ima na sebi (4.7 kΩ), pa je moguće da ih JoyCar ploča nema. Zato na našoj ploči ostavljamo mjesta za dva pull-up otpornika prema 3.3 V. Lemimo ih ako se pokaže da ih JoyCar nema. Bez njih I2C ne radi, a time ni motori.
 - **Kontakt 3V na slotu:** preko njega JoyCar ploča napaja micro:bit sa 3.3 V. Taj kontakt i izlaz našeg LDO-a nikad ne spajamo zajedno, jer bi dva regulatora radila jedan protiv drugog. Koristimo ili jedno ili drugo: u glavnom planu naš LDO (kontakt 3V ostaje nespojen), a u planu B kontakt 3V (bez našeg LDO-a).
 - **LDO za 3.3 V** treba izdržati bar oko 500 mA (zbog ESP8266) i biti u kućištu koje podnosi malo toplote.
 - **IR senzor** radi na 3.3 V (kratkospojnici PWR SEL na pločici moraju biti na strani 3.3V; provjeriti na našoj pločici). Zato je njegov izlaz bezbjedan za PIC i ne treba nikakvo prilagođenje.
@@ -166,6 +185,7 @@ stateDiagram-v2
 - **Ivica poligona** vodi u stanje IZBJEGAVANJE iz bilo kog stanja osim STOP.
 - **Prepreka** (koja nije meta) vodi u stanje IZBJEGAVANJE samo dok vozilo vozi naprijed (npr. u stanju PRILAŽENJE). Dok vozilo stoji ili se okreće u mjestu, senzori prepreka se ne uzimaju u obzir.
 - **Greška** (npr. top se ne napuni u očekivanom vremenu) vodi u stanje STOP, uz log poruku.
+- **Po uključenju i poslije svakog reseta** PIC prvo šalje JoyCar ploči komandu da motori stanu. JoyCar ploča pamti zadnju komandu, pa bi poslije reseta PIC-a motori inače nastavili da rade. Iz istog razloga uključujemo watchdog: ako se program zaglavi, PIC se sam resetuje i vozilo stane.
 
 | Stanje | Šta vozilo radi |
 |---|---|
@@ -197,5 +217,5 @@ U svakom stanju vozilo šalje log poruke aplikaciji (npr. "meta pronađena", "is
 
 ## Šta dalje
 
-- Kad saznamo odgovore, pravimo **tabelu pinova** (koji pin PIC-a ide na šta) i **biramo komponente**.
+- Kad saznamo odgovore, pravimo **tabelu pinova** (koji pin PIC-a ide na šta) i **tabelu potrošnje** (koliko struje vuče koji dio, zbog LDO-a i baterija), pa **biramo komponente**.
 - Zatim crtamo **električnu šemu**, pa **štampanu ploču**. Ploča ide u fabrikaciju okvirno do kraja novembra.
