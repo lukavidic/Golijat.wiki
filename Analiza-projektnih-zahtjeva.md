@@ -24,8 +24,9 @@ Pravimo svoju upravljačku ploču koja će biti "mozak" JoyCar autića, a na njo
 **Kako mislimo to uraditi:**
 - Na ploči je PIC24, koji upravlja svime.
 - Naša ploča se **ubada u slot na JoyCar ploči** (isti slot u koji ide micro:bit), pa ivica naše ploče mora imati oblik i kontakte kao micro:bit.
+- Kod micro:bit-a signali su samo na prednjoj strani ivice (strana sa LED diodama). Na zadnjoj strani spojeno je samo pet velikih kontakata (0, 1, 2, 3V, GND). Zato kontakti na našoj ploči moraju biti na pravoj strani i istim redom. Ako ih okrenemo, svi signali bi bili u ogledalu.
 - Motori i ostala elektronika autića su na posebnoj JoyCar ploči. Naš PIC joj šalje komande preko I2C.
-- Kroz slot ne ide samo I2C. Idu i drugi signali JoyCar-a: servo (kontakti P1 i P13), ultrazvučni senzor (P8 i P12), mjerenje napona baterije, zvučnik, LED svjetla, a kod novije revizije i senzori brzine. Neke od njih možemo iskoristiti, a na ostale moramo paziti da ih naša ploča ne ometa. (P1, P8... su imena kontakata slota, ista kao na micro:bit-u.)
+- Kroz slot ne ide samo I2C. Idu i drugi signali JoyCar-a: servo (kontakti P1 i P13), ultrazvučni senzor (P8 i P12), mjerenje napona baterije, zvučnik, LED svjetla, a kod novije revizije i senzori brzine. Neke od njih možemo iskoristiti, a na ostale moramo paziti da ih naša ploča ne ometa. (P1, P8... su imena kontakata slota, ista kao na micro:bit-u.) Cijeli spisak je u tabeli "Kontakti slota" na stranici [[Arhitektura sistema]].
 - **Servo i HC-SR04 možemo priključiti na dva načina:** na JoyCar-ove priključke (tada ih napaja JoyCar ploča, a signali idu kroz slot) ili na priključke na našoj ploči (tada im mi pravimo napajanje). Biramo kad vidimo JoyCar šemu (issue za JoyCar).
 - Na ploči je i kolo za top: puni se kondenzator, a kad treba pucati, kondenzator se isprazni kroz zavojnicu i ona izbaci projektil.
 - PIC odlučuje kad se top puni, a kad puca, i mjeri napon na kondenzatoru da zna kad je top napunjen.
@@ -34,6 +35,7 @@ Pravimo svoju upravljačku ploču koja će biti "mozak" JoyCar autića, a na njo
 - Top se naručuje. Šta tačno dolazi u kompletu: samo cijev sa zavojnicom ili i elektronika za punjenje (kondenzator, pločica)? Da li dolazi i projektil?
 - Na koliki napon se puni kondenzator za top?
 - Koja je verzija naše JoyCar ploče i šta tačno ide kroz koji kontakt slota?
+- Kako je micro:bit okrenut u JoyCar slotu (na koju stranu gleda strana sa LED diodama)? Po tome znamo na kojoj strani naše ploče idu kontakti.
 
 ---
 
@@ -54,7 +56,7 @@ Naše vozilo treba samo da pronađe protivničko vozilo, okrene se prema meti na
 - **Prilaženje:** ako je meta dalje od dometa topa, vozilo prilazi samo dok meta ne uđe u domet.
 - **Potvrda i paljba:** HC-SR04 je fiksno montiran uz cijev topa i gleda pravo naprijed. Pucamo samo kad su ispunjena tri uslova: IR senzor (servo na sredini) vidi sredinu mete, HC-SR04 izmjeri da je nešto ispred na udaljenosti koja je u dometu topa (i slaže se sa IR senzorom), i top je napunjen. HC-SR04 ima širok snop, pa ne može potvrditi pravac, samo udaljenost. Pravac daje IR senzor.
 - **Servo i cijev u istoj liniji:** osa serva treba biti tačno iznad (ili ispod) cijevi topa. Ako je servo pomjeren u stranu, senzor i cijev ne gledaju u istu tačku, pa promašujemo za taj razmak. Sredinu serva (0°) fino podešavamo u firmware-u, testiranjem.
-- **Domet topa određujemo probnim gađanjem:** projektil u letu pada, i to više što je meta dalje. Zato "domet topa" nije koliko daleko projektil dobaci, nego do koje udaljenosti još pogađa metu na njenoj visini.
+- **Domet topa određujemo probnim gađanjem:** projektil u letu pada, i to više što je meta dalje. Zato "domet topa" nije koliko daleko projektil dobaci, nego do koje udaljenosti još pogađa metu na njenoj visini. Probnim gađanjem podešavamo i nagib cijevi, jer cijev nije na istoj visini kao IR senzor.
 - Pošto se meta kreće, ovo se stalno ponavlja.
 
 **Ideje za poboljšanje:**
