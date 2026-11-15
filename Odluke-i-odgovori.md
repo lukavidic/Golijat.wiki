@@ -24,3 +24,6 @@ Ovdje bilježimo sve što je odlučeno ili potvrđeno (od asistenta, profesora i
 | 14.11. | Koju varijantu okretanja prema meti radimo prvo? | Jednostavniju (servo na 0°, vozilo se okreće). Praćenje dodajemo kasnije | prijedlog (potvrditi u timu) |
 | 14.11. | Kad prepreka pokreće izbjegavanje? | Samo dok vozilo vozi naprijed. Ivica poligona uvijek | prijedlog (potvrditi u timu) |
 | 14.11. | Šta radimo sa kontaktom 3V na slotu? | Ne spajamo ga sa izlazom našeg LDO-a (koristimo ili jedno ili drugo) | prijedlog (potvrditi u timu) |
+| 15.11. | Šta JoyCar vodi na koje kontakte slota? | P19 i P20 I2C, P1 i P13 servo, P8 i P12 ultrazvučni, P2 napon baterije, P0 LED svjetla, P16 zvučnik, P14 i P15 senzori brzine (rev. 1.3+). Tabela je na stranici Arhitektura sistema | zvanična Joy-IT biblioteka (potvrditi na šemi) |
+| 15.11. | Na kojoj strani ivice micro:bit-a su signali? | Samo na prednjoj (strana sa LED). Na zadnjoj je spojeno samo pet velikih kontakata | micro:bit dokumentacija |
+| 15.11. | Ima li micro:bit pull-up otpornike na I2C? | Da, 4.7 kΩ na samom micro:bit-u. JoyCar ploča ih zato možda nema | micro:bit dokumentacija |
