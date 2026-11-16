@@ -62,7 +62,9 @@ flowchart LR
 
 ### Kontakti slota
 
-Imena kontakata (P0, P1...) su ista kao na micro:bit-u. Tabela je napravljena po zvaničnoj Joy-IT biblioteci za JoyCar. Prije crtanja šeme potvrđujemo je na JoyCar šemi (issue za JoyCar).
+Imena kontakata (P0, P1...) su ista kao na micro:bit-u. Tabela je napravljena po zvaničnoj Joy-IT biblioteci za JoyCar. Detalji su na stranici Bilješke JoyCar.
+
+**Kontakti su na gornjoj strani naše ploče.** micro:bit u JoyCar-u leži vodoravno, sa tasterima nagore, a signali su mu samo na toj strani (Bilješke JoyCar, dio 3).
 
 | Kontakt | JoyCar ga koristi za | Šta mi radimo |
 |---|---|---|
@@ -84,7 +86,7 @@ Imena kontakata (P0, P1...) su ista kao na micro:bit-u. Tabela je napravljena po
 |---|---|---|
 | I2C prema JoyCar-u | 2 | Fiksne nožice, ne mogu se premještati |
 | UART prema ESP8266 | 2 | Mogu se mapirati (PPS) |
-| Reset ESP8266 | 1 | Opciono |
+| Reset ESP8266 | 1 | Preporučeno. Ide na nožicu EN modula (Bilješke ESP8266, dio 4) |
 | IR senzor (OUT, EN) | 2 | OUT mora na ADC nožicu, EN opciono |
 | Servo | 1 | Nožica sa PWM-om (Output Compare / MCCP) |
 | HC-SR04 (TRIG, ECHO) | 2 | ECHO na nožicu sa Input Capture, 5 V tolerantnu ili preko djelitelja |
@@ -106,6 +108,8 @@ PIC24FJ64GA702 ima 28 nožica, ali je oko 7 zauzeto napajanjem, VCAP-om i MCLR-o
 
 Kroz slot (micro:bit ivicu) vjerovatno stiže samo 3.3 V, i to iz malog JoyCar regulatora koji je pravljen za micro:bit (provjeravamo u issue-u za JoyCar). Zato je ideja da napon baterija (~6 V) dovedemo **posebnim kablom** na našu ploču i iz njega napravimo sve napone koji nam trebaju. Slot koristimo za I2C, signale JoyCar-a i zajedničku masu.
 
+Napon baterija ne moramo uzimati sa same stezaljke za baterije: JoyCar ploča ima red pinova na kojem su izvedeni V_BAT i GND (Bilješke JoyCar, dio 4). Kratak kabl sa tih pinova je najjednostavnije rješenje. Prije toga izmjeriti da li je V_BAT iza prekidača JoyCar-a.
+
 ```mermaid
 flowchart TD
     BAT["Baterije 4× AA (~6 V), kablom na našu ploču"] --> REG3["LDO 3.3 V"]
@@ -125,8 +129,9 @@ Dijagram prikazuje varijantu u kojoj sve napajamo sami. Ako servo i HC-SR04 prik
 - Masa (GND) naše ploče i JoyCar ploče mora biti zajednička (kroz slot), inače I2C neće raditi.
 - **Pull-up otpornici na I2C:** micro:bit ih ima na sebi (4.7 kΩ), pa je moguće da ih JoyCar ploča nema. Zato na našoj ploči ostavljamo mjesta za dva pull-up otpornika prema 3.3 V. Lemimo ih ako se pokaže da ih JoyCar nema. Bez njih I2C ne radi, a time ni motori.
 - **Kontakt 3V na slotu:** preko njega JoyCar ploča napaja micro:bit sa 3.3 V. Taj kontakt i izlaz našeg LDO-a nikad ne spajamo zajedno, jer bi dva regulatora radila jedan protiv drugog. Koristimo ili jedno ili drugo: u glavnom planu naš LDO (kontakt 3V ostaje nespojen), a u planu B kontakt 3V (bez našeg LDO-a).
-- **LDO za 3.3 V** treba izdržati bar oko 500 mA (zbog ESP8266) i biti u kućištu koje podnosi malo toplote.
-- **IR senzor** radi na 3.3 V (kratkospojnici PWR SEL na pločici moraju biti na strani 3.3V; provjeriti na našoj pločici). Zato je njegov izlaz bezbjedan za PIC i ne treba nikakvo prilagođenje.
+- **Regulator za 3.3 V** treba izdržati oko 1 A: proizvođač za ESP8266 traži izvor od 500 mA, a IR senzor vuče kratke nalete preko 300 mA (Bilješke ESP8266, dio 3; Bilješke IR senzor, dio 2). Treba da bude u kućištu koje podnosi malo toplote.
+- **Regulator mora imati mali pad napona** (tip "low dropout"). Baterije pod opterećenjem padnu na oko 4.8 V i niže. Regulator kojem treba više od 1 V razlike između ulaza i izlaza tada više ne bi davao 3.3 V, pa bi se ESP i PIC resetovali. Pri izboru gledati podatak "dropout voltage" na struji od 1 A.
+- **IR senzor** radi na 3.3 V (oba kratkospojnika PWR SEL na pločici moraju biti na strani 3V3; provjeriti na našoj pločici, vidi Bilješke IR senzor, dio 8). Zato je njegov izlaz bezbjedan za PIC i ne treba nikakvo prilagođenje.
 - **Servo** se napaja direktno sa baterija (obično radi na 4.8–6 V) i pri pokretanju vuče i nekoliko stotina mA. Signal sa PIC-a je 3.3 V, što servo uglavnom prihvata. JoyCar ploča ima dva priključka za servo. Ako ga priključimo tamo, napaja ga JoyCar (kojim naponom, provjeravamo na šemi).
 - **5 V za HC-SR04 je problem.** 4× AA alkalne baterije pod opterećenjem brzo padnu na oko 4.8 V, pa LDO za 5 V veći dio vremena ne bi davao 5 V. Sa punjivim baterijama (4 × 1.2 V) ne bi radio nikad. Mogućnosti:
   - **JoyCar-ov priključak za ultrazvučni senzor.** JoyCar ploča ga napaja, a signali idu kroz slot. Na šemi provjeravamo kojim naponom ga napaja i da li prilagođava ECHO signal.
