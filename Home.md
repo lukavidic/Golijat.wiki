@@ -6,3 +6,11 @@ Autonomna mobilna platforma sa integrisanim elektromagnetskim topom. Projekat iz
 - [[Analiza projektnih zahtjeva]]
 - [[Arhitektura sistema]]
 - [[Odluke i odgovori]]
+- [[Tabela pinova]]
+
+## Bilješke iz dokumentacije
+- [[Bilješke: PIC24|Biljeske PIC24]]
+- [[Bilješke: JoyCar|Biljeske JoyCar]]
+- [[Bilješke: ESP8266|Biljeske ESP8266]]
+- [[Bilješke: IR senzor i servo|Biljeske IR senzor i servo]]
+- [[Bilješke: HC-SR04 i top|Biljeske HC SR04 i top]]
