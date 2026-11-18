@@ -11,19 +11,30 @@ Ovdje bilježimo sve što je odlučeno ili potvrđeno (od asistenta, profesora i
 | 10.11. | Imamo li IR senzor? | Da: IR distance click (MikroE, Sharp GP2Y0A60SZ0F) | profesor |
 | 10.11. | Gdje ide IR senzor? | U plastičnom kućištu na servo motoru, koji ga okreće | profesor |
 | 10.11. | Mora li detekcija mete biti preko ToF senzora? | Ne, izbor senzora je na nama (IR, HC-SR04 ili oba) | asistent |
-| 10.11. | Koje senzore za metu koristimo? | Oba: IR na servu za traženje i ugao, HC-SR04 fiksno uz cijev za potvrdu i tačnu udaljenost | tim |
+| 10.11. | Koje senzore za metu koristimo? | Oba: IR na servu za traženje i ugao, HC-SR04 fiksno uz cijev za potvrdu i tačnu udaljenost. Uloga HC-SR04 promijenjena 18.11. | tim |
 | 10.11. | Kako se vozilo ponaša kad izgubi WiFi vezu? | Prelazi u STOP | tim |
-| 10.11. | Kako mjerimo okretanje vozila za pola kruga? | Po vremenu (podešava se testiranjem). Senzori brzine su rezerva. | tim |
-| 10.11. | Koja je revizija JoyCar ploče? | Pretpostavka: starija (≤ 1.2), treba potvrditi na donjoj strani ploče | tim (pretpostavka) |
+| 10.11. | Kako mjerimo okretanje vozila pri traženju (tada pola kruga, sada četvrt)? | Po vremenu (podešava se testiranjem). Senzori brzine su bili rezerva, ali ih nemamo (vidi 18.11.) | tim |
+| 10.11. | Koja je revizija JoyCar ploče? | Pretpostavka: starija (≤ 1.2), treba potvrditi na donjoj strani ploče. Pošto nemamo senzore, za nas je sada skoro nebitno | tim (pretpostavka) |
 | 10.11. | Zvučnik JoyCar-a | Ne koristimo, njegov kontakt u slotu ostaje nespojen | tim |
-| 14.11. | Ima li JoyCar priključke za servo i ultrazvučni senzor? | Da: dva za servo (kontakti slota P1 i P13) i jedan za ultrazvučni (TRIG na P8, ECHO na P12) | Joy-IT dokumentacija |
-| 14.11. | Kako rade JoyCar senzori prepreka? | Javljaju samo ima/nema prepreke. Udaljenost na kojoj reaguju podešava se potenciometrom na senzoru | Joy-IT dokumentacija |
-| 14.11. | Gdje su senzori brzine kod novije revizije JoyCar-a (1.3+)? | Direktno kroz slot, kontakti P14 i P15 (kod starije preko IO expandera) | Joy-IT dokumentacija |
+| 14.11. | Ima li JoyCar priključke za servo i ultrazvučni senzor? | Da: dva za servo (kontakti slota P1 i P13) i jedan za ultrazvučni (TRIG na P8, ECHO na P12). Za P12 vidi 18.11. | Joy-IT dokumentacija |
+| 14.11. | Kako rade JoyCar senzori prepreka? | Javljaju samo ima/nema prepreke. Naš JoyCar ih nema (vidi 18.11.) | Joy-IT dokumentacija |
+| 14.11. | Gdje su senzori brzine kod novije revizije JoyCar-a (1.3+)? | Direktno kroz slot, kontakti P14 i P15 (kod starije preko IO expandera). Naš JoyCar ih nema (vidi 18.11.) | Joy-IT dokumentacija |
 | 14.11. | Podržava li mikroC PRO for dsPIC naš PIC24FJ64GA702? | Da, od verzije 7.1.0 | MikroE (lista podržanih čipova) |
 | 14.11. | U šta ciljamo kad IR senzor nađe metu? | U sredinu mete: servo nađe obje ivice, sredina je na pola između njih | prijedlog (potvrditi u timu) |
 | 14.11. | Koju varijantu okretanja prema meti radimo prvo? | Jednostavniju (servo na 0°, vozilo se okreće). Praćenje dodajemo kasnije | prijedlog (potvrditi u timu) |
-| 14.11. | Kad prepreka pokreće izbjegavanje? | Samo dok vozilo vozi naprijed. Ivica poligona uvijek | prijedlog (potvrditi u timu) |
-| 14.11. | Šta radimo sa kontaktom 3V na slotu? | Ne spajamo ga sa izlazom našeg LDO-a (koristimo ili jedno ili drugo) | prijedlog (potvrditi u timu) |
+| 14.11. | Kad prepreka pokreće izbjegavanje? | Samo dok vozilo vozi naprijed. Prepreku sada javlja HC-SR04 (vidi 18.11.) | prijedlog (potvrditi u timu) |
+| 14.11. | Šta radimo sa kontaktom 3V na slotu? | Ne spajamo ga sa izlazom našeg LDO-a (koristimo ili jedno ili drugo). Vidi i 18.11. | prijedlog (potvrditi u timu) |
 | 15.11. | Šta JoyCar vodi na koje kontakte slota? | P19 i P20 I2C, P1 i P13 servo, P8 i P12 ultrazvučni, P2 napon baterije, P0 LED svjetla, P16 zvučnik, P14 i P15 senzori brzine (rev. 1.3+). Tabela je na stranici Arhitektura sistema | zvanična Joy-IT biblioteka (potvrditi na šemi) |
 | 15.11. | Na kojoj strani ivice micro:bit-a su signali? | Samo na prednjoj (strana sa LED). Na zadnjoj je spojeno samo pet velikih kontakata | micro:bit dokumentacija |
 | 15.11. | Ima li micro:bit pull-up otpornike na I2C? | Da, 4.7 kΩ na samom micro:bit-u. JoyCar ploča ih zato možda nema | micro:bit dokumentacija |
+| 18.11. | Koje senzore ima naš JoyCar? | Nijedan (ni prepreka, ni linije, ni brzine). Imamo samo IR senzor na servu i HC-SR04 | tim (provjereno na autiću) |
+| 18.11. | Čemu sada služi HC-SR04? | Izbjegavanju sudara i provjeri prije paljbe. Montira se nisko na prednji dio vozila, ne uz cijev | prijedlog (potvrditi u timu) |
+| 18.11. | Kako razlikujemo protivnika od prepreke ispred nas? | Ako HC-SR04 i IR senzor (servo na sredini) vide nešto na otprilike istoj udaljenosti, to je protivnik: stanemo. Inače je prepreka: izbjegavanje | prijedlog (potvrditi u timu) |
+| 18.11. | Šta ako mete nema ni poslije pretrage cijelog kruga? | Vozilo se kratko odveze naprijed (stanje PREMJEŠTANJE) i traži ispočetka | prijedlog (potvrditi u timu) |
+| 18.11. | Ima li kontakt za 5 V na ivici micro:bit-a (u slotu)? | Ne. Od napona su na ivici samo 3V i GND. 5 V postoji samo na redu pinova JoyCar ploče | micro:bit dokumentacija, Joy-IT dijagram ploče |
+| 18.11. | Odakle naša ploča dobija napajanje? | Kablom sa 4 žice sa reda pinova JoyCar ploče: 3v3 (PIC, ESP, IR), 5V (HC-SR04), V_BAT (top), GND. Bez regulatora na našoj ploči. Kontakt 3V u slotu se ne koristi (mjesto za 0 Ω, ne lemi se) | tim + prijedlog (napone provjeriti, Bilješke JoyCar, dio 13) |
+| 18.11. | Gdje priključujemo servo? | Na JoyCar-ov priključak SERVO 1 (signal kroz P1). Na njemu očekujemo napon baterija, oko 6.4 V. Na našoj ploči je i rezervni priključak za servo na 5 V | prijedlog (napon provjeriti) |
+| 18.11. | Gdje priključujemo HC-SR04? | Na konektor na našoj ploči (5 V, TRIG, ECHO, GND), jer kontakt P12 u slotu možda nije spojen sa ECHO na JoyCar-ovom priključku US. Ovako radi u oba slučaja | prijedlog (P12 provjeriti) |
+| 18.11. | Koliki je opseg serva SG90? | Datasheet kaže oko 180°, ali u praksi očekujemo oko 90° (impulsi 0.5 do 2.5 ms), sredina na 1.5 ms. Zato planiramo okretanje vozila za oko četvrt kruga | prijedlog (izmjeriti na našem servu) |
+| 18.11. | Koja nožica PIC-a ide na koji signal? | Raspored je na stranici Tabela pinova | prijedlog (potvrditi u timu) |
+| 18.11. | Ima li JoyCar pull-up otpornike na I2C? | Očekujemo da ima (SDA i SCL u mirovanju na 3.3 V). Na našoj ploči samo mjesta, ne lemimo dok ne izmjerimo | prijedlog (izmjeriti) |
