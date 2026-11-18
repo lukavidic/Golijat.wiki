@@ -8,7 +8,7 @@ Ovdje razrađujemo 4 zahtjeva iz projektnog zadatka: šta se traži, kako mislim
 - **WiFi modul:** ESP8266
 - **Napajanje:** 4×1.5 V AA baterije
 - **Senzori (samo ova dva):**
-  - **IR distance click** (MikroE, Sharp GP2Y0A60SZ0F): mjeri udaljenost 10–150 cm po datasheet-u, a metu pouzdano vidi do oko 80 cm (Bilješke IR senzor, dio 3a). Analogni izlaz. Nalazi se u plastičnom kućištu na **servo motoru**, koji ga okreće. Služi za traženje mete i nišanjenje.
+  - **IR distance click** (MikroE, Sharp GP2Y0A60SZ0F): mjeri udaljenost 10–150 cm po datasheet-u, a metu očekujemo da pouzdano vidi do oko 80 cm (izmjeriti). Analogni izlaz. Nalazi se u plastičnom kućištu na **servo motoru**, koji ga okreće. Služi za traženje mete i nišanjenje.
   - **HC-SR04** (ultrazvučni): mjeri udaljenost na osnovu vremena putovanja zvuka. Fiksan je i gleda naprijed. Služi za izbjegavanje sudara i za provjeru prije paljbe.
 - **Servo motor:** okreće IR senzor lijevo-desno
 - **Elektromagnetski top:** naručuje se (šta tačno dolazi u kompletu, još ne znamo)
@@ -30,15 +30,15 @@ Pravimo svoju upravljačku ploču koja će biti "mozak" JoyCar autića, a na njo
 - Kroz slot ne ide samo I2C. Idu i drugi signali JoyCar-a: servo (kontakti P1 i P13), ultrazvučni senzor (P8 i P12), mjerenje napona baterije, LED svjetla. Neke od njih možemo iskoristiti, a na ostale moramo paziti da ih naša ploča ne ometa. (P1, P8... su imena kontakata slota, ista kao na micro:bit-u.) Cijeli spisak je u tabeli "Kontakti slota" na stranici [[Arhitektura sistema]].
 - **Od napona kroz slot dolazi samo 3.3 V** (kontakt 3V) i masa. Kontakta za 5 V na ivici micro:bit-a nema. 3.3 V, 5 V i napon baterija (V_BAT) postoje na redu pinova JoyCar ploče. **Zato napajanje dovodimo kablom sa 4 žice sa tog reda pinova (3v3, 5V, V_BAT, GND)**, bez regulatora na našoj ploči. Detalji su u [[Arhitektura sistema]], dio Napajanje.
 - **Servo** priključujemo na JoyCar-ov priključak SERVO 1 (signal kroz kontakt P1). Napaja ga JoyCar.
-- **HC-SR04** priključujemo na konektor na našoj ploči (5 V, TRIG, ECHO, GND), a ne na JoyCar-ov priključak US. Moguće je da kontakt P12 u slotu nije spojen sa pinom ECHO na JoyCar-ovom priključku US, pa ECHO kroz slot ne bi stizao (Bilješke JoyCar, dio 13; provjeriti mjerenjem). Sa konektorom na našoj ploči to nam nije bitno.
+- **HC-SR04** priključujemo na konektor na našoj ploči (5 V, TRIG, ECHO, GND), a ne na JoyCar-ov priključak US. Moguće je da kontakt P12 u slotu nije spojen sa pinom ECHO na JoyCar-ovom priključku US, pa ECHO kroz slot ne bi stizao (provjeriti mjerenjem). Sa konektorom na našoj ploči to nam nije bitno.
 - Na ploči je i kolo za top: puni se kondenzator, a kad treba pucati, kondenzator se isprazni kroz zavojnicu i ona izbaci projektil.
 - PIC odlučuje kad se top puni, a kad puca, i mjeri napon na kondenzatoru da zna kad je top napunjen.
 
 **Šta još ne znamo:**
 - Top se naručuje. Šta tačno dolazi u kompletu: samo cijev sa zavojnicom ili i elektronika za punjenje (kondenzator, pločica)? Da li dolazi i projektil?
 - Na koliki napon se puni kondenzator za top?
-- Koja je revizija naše JoyCar ploče? (Šta ide kroz koji kontakt slota i na kojoj su strani kontakti, znamo: vidi Bilješke JoyCar.)
-- Koliko struje mogu dati 3v3 i 5V sa reda pinova JoyCar-a? Očekujemo 3.3 V, 5 V i oko 6.4 V (Bilješke JoyCar, dio 13). Izmjeriti napone, i da li 3.3 V ostaje stabilan dok rade ESP i motori.
+- Koja je revizija naše JoyCar ploče? (Šta ide kroz koji kontakt slota i na kojoj su strani kontakti, znamo: vidi Arhitektura, tabela "Kontakti slota".)
+- Koliko struje mogu dati 3v3 i 5V sa reda pinova JoyCar-a? Očekujemo 3.3 V, 5 V i oko 6.4 V. Izmjeriti napone, i da li 3.3 V ostaje stabilan dok rade ESP i motori.
 
 ---
 
@@ -49,7 +49,7 @@ Naše vozilo treba samo da pronađe protivničko vozilo, okrene se prema meti na
 
 **Kako mislimo to uraditi:**
 - Meta je jedini objekat na svojoj visini, a ostale prepreke su niže. Zato IR senzor (na servu) montiramo na visinu mete: sve što on vidi je meta. Izuzetak je zid ili ograda poligona, ako postoji (vidi dio 3).
-- **Traženje:** vozilo stoji, a servo okreće IR senzor lijevo-desno, kao radar. Servo SG90 iz JoyCar kompleta okreće se samo oko 90° (oko 45° lijevo i desno; Bilješke IR senzor i servo, provjeriti na našem servu). Zato servo pokriva samo četvrtinu kruga oko vozila. Ako servo pređe cijeli opseg i ne nađe metu, vozilo se okrene za malo manje od četvrt kruga i servo traži ponovo, dok se ne pretraži cijeli krug (oko 4 okreta). Ako mete nema ni tada, ona je dalje nego što IR senzor pouzdano vidi (oko 80 cm, Bilješke IR senzor, dio 3a), pa se vozilo kratko odveze naprijed na novo mjesto i traži ispočetka. Dok vozi, HC-SR04 pazi na sudar (dio 3).
+- **Traženje:** vozilo stoji, a servo okreće IR senzor lijevo-desno, kao radar. Servo SG90 iz JoyCar kompleta okreće se samo oko 90° (oko 45° lijevo i desno; očekivano, provjeriti na našem servu). Zato servo pokriva samo četvrtinu kruga oko vozila. Ako servo pređe cijeli opseg i ne nađe metu, vozilo se okrene za malo manje od četvrt kruga i servo traži ponovo, dok se ne pretraži cijeli krug (oko 4 okreta). Ako mete nema ni tada, ona je dalje nego što IR senzor pouzdano vidi (očekujemo oko 80 cm), pa se vozilo kratko odveze naprijed na novo mjesto i traži ispočetka. Dok vozi, HC-SR04 pazi na sudar (dio 3).
 - **Sredina mete:** IR senzor ima uzak snop, pa metu prvo ugleda na njenoj ivici. Zato servo nastavi preko mete i zapamti ugao na kojem se meta pojavila i ugao na kojem je nestala. Sredina mete je na pola između ta dva ugla. Ciljamo u sredinu, a ne u ivicu.
 - **Okretanje prema meti:** kad znamo ugao sredine mete, vozilo se okreće prema njoj, a servo se istovremeno vraća za isti ugao u suprotnu stranu, pa meta ostaje u snopu. Kad servo dođe na sredinu (0°), vozilo gleda pravo u metu, a samim tim i top. Dva načina da se ovo izvede (prvi je teži, drugi lakši):
   1. **Praćenje:** dok se vozilo okreće, servo stalno ispravlja ugao da meta ostane u snopu. Vozilo se okreće dok servo ne dođe na 0°. Prednost: ako se meta u međuvremenu pomjeri, servo je i dalje prati. Pouzdanije je za pokretnu metu, ali je kod složeniji: senzor ima samo jedan snop, pa kad izgubi metu ne zna na koju stranu je otišla. Zato servo mora stalno praviti male zamahe preko ivica mete.
@@ -114,8 +114,8 @@ Vozilo treba da se kreće, da ne udara u prepreke i da senzorom prepozna metu. A
 
 **Šta još ne znamo:**
 - **Kako je označena ivica poligona? (najvažnije pitanje za asistenta)** Bez senzora linije ivicu vidimo samo ako je to zid ili ograda koju HC-SR04 vidi. Ako je ivica linija na podu ili ivica stola, vozilo je ne može vidjeti. Tada ili tražimo senzore linije (ubadaju se u JoyCar ploču, naša ploča se ne mijenja), ili vozilo vozi samo kratko, blizu mjesta gdje je postavljeno.
-- HC-SR04 radi na 5 V, a PIC na 3.3 V. Napajamo ga sa 5 V iz kabla sa JoyCar-ovog reda pinova, a ECHO dovodimo na nožicu PIC-a koja podnosi 5 V, preko otpornika od 1 kΩ (Bilješke HC-SR04, dio 7).
-- IR senzor ispod 10 cm: datasheet ne garantuje tačnost. Očekujemo da napon raste sve do oko 3 cm, pa bliska meta ne bi izgledala kao daleka (Bilješke IR senzor, dio 3a; provjeriti). Na daljinu je slab: očekujemo da metu pouzdano otkriva do oko 80 cm, a da je na 1 m signal skoro kao za prazan prostor.
+- HC-SR04 radi na 5 V, a PIC na 3.3 V. Napajamo ga sa 5 V iz kabla sa JoyCar-ovog reda pinova, a ECHO dovodimo na nožicu PIC-a koja podnosi 5 V, preko otpornika od 1 kΩ. Napon od 5 V podnose samo nožice RB5, RB6, RB7, RB8, RB10 i RB11 (datasheet PIC-a, str. 126).
+- IR senzor ispod 10 cm: datasheet ne garantuje tačnost. Očekujemo da napon raste sve do oko 3 cm, pa bliska meta ne bi izgledala kao daleka (provjeriti). Na daljinu je slab: očekujemo da metu pouzdano otkriva do oko 80 cm, a da je na 1 m signal skoro kao za prazan prostor.
 - Izlaz IR senzora nije linearan: napon opada sa udaljenošću po krivoj (otprilike kao 1/udaljenost). Na malim udaljenostima mjerenje je precizno, a na velikim grublje. Zato senzor kalibrišemo u firmware fazi:
   - predmet od materijala i boje kao prava meta postavljamo na poznate udaljenosti (npr. 10, 15, 20, 30 ... 100 cm, i prazan prostor),
   - na svakoj udaljenosti PIC očita ADC vrijednost više puta, uzme prosjek i pošalje ga na računar (preko debug UART konektora),
