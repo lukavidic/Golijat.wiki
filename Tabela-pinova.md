@@ -4,12 +4,12 @@ Ovdje piše tačno koja nožica PIC-a ide na koji signal, i koji konektori su na
 
 **Status:** prijedlog (potvrditi u timu prije crtanja).
 
-**Pravila po kojima je raspored napravljen** (detalji u Bilješkama PIC24):
-- I2C je fiksan: SCL1 = RB8, SDA1 = RB9 (dio 6).
-- Programiranje: PGD1 = RB0, PGC1 = RB1, i na njima ništa drugo (dio 4).
-- Analogni signali samo na nožicama sa ADC-om. Stavljamo ih na RB13 do RB15, uz analogno napajanje (dio 5).
-- ECHO je 5 V, pa ide na nožicu koja podnosi 5 V i ima RP (dio 7).
-- UART, PWM za servo i Input Capture za ECHO idu preko PPS, pa moraju biti na RP nožicama (dio 8).
+**Pravila po kojima je raspored napravljen** (izvor: datasheet PIC24FJ256GA705 porodice, DS30010118E):
+- I2C je fiksan: SCL1 = RB8, SDA1 = RB9. Ne može se premjestiti preko PPS (str. 4, 136).
+- Programiranje: PGD1 = RB0, PGC1 = RB1, i na njima ništa drugo: bez pull-up otpornika, dioda i kondenzatora (str. 3, 32).
+- Analogni signali samo na nožicama sa ADC-om (AN0 do AN9, str. 20). Stavljamo ih na RB13 do RB15, uz analogno napajanje.
+- ECHO je 5 V, pa ide na nožicu koja podnosi 5 V i ima RP. Napon od 5.5 V podnose samo RB5, RB6, RB7, RB8, RB10 i RB11 (str. 4, 126).
+- UART, PWM za servo i Input Capture za ECHO idu preko PPS, pa moraju biti na RP nožicama: RB0 do RB15, RA0 i RA1 (str. 26, 136 do 140).
 - Signali za top su na nožicama koje poslije reseta nemaju nikakvu posebnu funkciju, pa sigurno ostaju ulazi dok ih firmware ne postavi. Uz to imaju spoljne pull-down otpornike (Arhitektura, Bezbjednost topa).
 
 ---
@@ -18,7 +18,7 @@ Ovdje piše tačno koja nožica PIC-a ide na koji signal, i koji konektori su na
 
 | Nožica | Ime | Signal | Smjer | Kuda ide | Zašto ova nožica |
 |---|---|---|---|---|---|
-| 1 | MCLR | MCLR | ulaz | 10 kΩ prema 3.3 V, 100 do 470 Ω u seriji prema konektoru, mjesto za 100 nF prema masi (ne lemi se) | Fiksno (Bilješke PIC24, dio 3) |
+| 1 | MCLR | MCLR | ulaz | 10 kΩ prema 3.3 V, 100 do 470 Ω u seriji prema konektoru, mjesto za 100 nF prema masi (ne lemi se) | Fiksno (datasheet, str. 29, 30) |
 | 2 | RA0 | TOP_DISCHARGE | izlaz | Top: aktivno pražnjenje (opciono) | Obična nožica. Ako aktivno pražnjenje ne treba, ostaje rezerva |
 | 3 | RA1 | BTN | ulaz | Taster START/STOP prema masi, pull-up 10 kΩ (opciono) | Obična nožica |
 | 4 | RB0 | PGD1 | | Programski konektor | Fiksno za programiranje |
@@ -53,14 +53,14 @@ Ovdje piše tačno koja nožica PIC-a ide na koji signal, i koji konektori su na
 
 ## 2. Šta firmware mora podesiti zbog ovog rasporeda
 
-Sve ovo je već navedeno u Bilješkama PIC24 (dio 5, 8 i 13). Ovdje je samo spisak, vezan za ovu tabelu:
+Izvor: datasheet, str. 126 do 140 (nožice i PPS) i 331 do 337 (konfiguracioni bitovi), i errata čipa (DS80000718).
 
 | Šta | Zašto |
 |---|---|
 | JTAGEN isključen | Inače JTAG drži RB8 do RB11, pa ne rade I2C i UART |
 | OSCIOFCN isključen | Inače RA3 (TRIG) izbacuje takt |
 | SOSCSEL digitalni režim | Inače RB4 (DEBUG_TX) i RA4 rade za kristal od 32 kHz |
-| ANSELA i ANSELB | RA0 do RA3, RB0 do RB3, RB9 i RB12 do RB15 su poslije reseta analogne (Bilješke PIC24, dio 5). U digitalne prebaciti RA0, RA1, RA2, RA3, RB2, RB3, RB9 i RB12. Analogne ostaju samo RB13, RB14 i RB15 |
+| ANSELA i ANSELB | RA0 do RA3, RB0 do RB3, RB9 i RB12 do RB15 su poslije reseta analogne (str. 127, 132). U digitalne prebaciti RA0, RA1, RA2, RA3, RB2, RB3, RB9 i RB12. Analogne ostaju samo RB13, RB14 i RB15 |
 | PPS | UART1 TX → RB10, UART1 RX ← RB11, UART2 TX → RB4, OC1 → RB5, IC1 ← RB7 |
 | Na početku programa | TOP_CHARGE i TOP_FIRE postaviti na 0 i tek onda ih napraviti izlazima |
 
@@ -73,11 +73,11 @@ Brojevi pinova su prijedlog. Bitno je da su isti na šemi i na kablu.
 | Konektor | Pinovi | Napomena |
 |---|---|---|
 | Napajanje (sa reda pinova JoyCar-a) | 1 GND, 2 3V3, 3 5V, 4 VBAT | Konektor sa ključem (npr. JST XH 4 pina). Na strani JoyCar-a pojedinačne žice na pinove 3v3, 5V, V_BAT, GND |
-| Ivica za slot | GND, 3V, P0, P1, P2, P8, P12, P19, P20 | Samo ovi kontakti, na mjestima kao kod micro:bit-a, na gornjoj strani ploče (Bilješke JoyCar, dio 2 i 3) |
-| Programiranje (mikroProg) | 2×5: 1 3V3, 3 PGC1, 5 PGD1, 7 MCLR, 9 i 10 GND | Bilješke PIC24, dio 4 |
+| Ivica za slot | GND, 3V, P0, P1, P2, P8, P12, P19, P20 | Samo ovi kontakti, na mjestima kao kod micro:bit-a (40 pozicija, razmak 1.27 mm), na gornjoj strani ploče, jer micro:bit u JoyCar-u leži sa tasterima nagore (micro:bit dokumentacija; JoyCar uputstvo, str. 35) |
+| Programiranje (mikroProg) | 2×5: 1 3V3, 3 PGC1, 5 PGD1, 7 MCLR, 9 i 10 GND | Uputstvo za mikroProg, str. 12 do 15. Opciju "napajanje ploče sa programatora" ne uključivati |
 | Debug UART | 1 TX (RB4), 2 GND | Na USB-UART adapter (RX adaptera na pin 1) |
-| ESP-01 | Podnožje 2×4 | Raspored i otpornici u Bilješkama ESP8266, dio 2 i 4 |
-| IR senzor | 1 3V3, 2 GND, 3 OUT, 4 EN | Na pločici: OUT je pin AN, EN je pin RST (Bilješke IR senzor, dio 8) |
+| ESP-01 | Podnožje 2×4 | Pull-up 10 kΩ na EN, RST, GPIO0, GPIO2. Raspored nožica provjeriti na samom modulu prije crtanja footprinta |
+| IR senzor | 1 3V3, 2 GND, 3 OUT, 4 EN | Na pločici: OUT je pin AN, EN je pin RST (MikroE). Kratkospojnici PWR SEL na 3V3 |
 | HC-SR04 | 1 5V, 2 TRIG, 3 ECHO, 4 GND | Isti redoslijed kao na samom senzoru (VCC, TRIG, ECHO, GND), pa ide ravan kabl |
 | Rezervni priključak za servo | 1 GND, 2 5V, 3 SERVO_PWM | Isti raspored kao kabl serva (masa, plus, signal). Koristi se samo ako servo ne radi dobro na 6.4 V sa JoyCar-ovog priključka. Tada se servo ne priključuje na JoyCar |
 | Top | VBAT (preko osigurača i kratkospojnika), GND, CHARGE, FIRE, CAP_V, DISCHARGE | Raspored i vrijednosti čekaju komplet topa |
