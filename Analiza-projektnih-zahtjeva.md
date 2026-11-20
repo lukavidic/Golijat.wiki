@@ -148,7 +148,11 @@ Aplikacija na računaru ili telefonu treba da pokrene (START) i zaustavi (STOP) 
 
 **Šta još ne znamo:**
 - Kako tačno izgledaju poruke između aplikacije i vozila (dogovaramo u timu)?
-- Na koju WiFi mrežu se spajamo? Naziv i lozinka mreže upisuju se u firmware. Treba obična mreža sa lozinkom.
+- **WiFi mreža:** planiramo mrežu fakulteta. Ona je otvorena (bez lozinke), pa se modul spaja sa `AT+CWJAP="ime_mreze",""`. Na takvoj mreži treba provjeriti tri rizika:
+  - **izolacija klijenata:** neke mreže ne puštaju uređaje da razgovaraju jedan sa drugim. Tada telefon ili računar sa aplikacijom uopšte ne može doći do vozila (i obrnuto), iako su oba na istoj mreži. **Ovo je najvažnije provjeriti**, jer bi srušilo cijelu WiFi komunikaciju,
+  - **stranica za prijavu** (captive portal): ako mreža prije rada traži prijavu u pregledaču, ESP to ne može uraditi,
+  - **IP adresa vozila se mijenja** (dodjeljuje je mreža), pa aplikacija mora moći unijeti novu adresu.
+  - Ako mreža fakulteta ne prođe, rezerva je hotspot telefona ili mali ruter koji nosimo sa sobom (samo 2.4 GHz). To potvrditi sa asistentom.
 - Kako aplikacija sazna adresu (IP) vozila na mreži i ko se kome javlja (ko je server)? Dogovaramo uz protokol poruka.
 
 ---
