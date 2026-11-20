@@ -137,7 +137,7 @@ flowchart TD
 - **Kontakt 3V u slotu** vodimo do 3.3 V naše ploče samo preko mjesta za otpornik 0 Ω, koji se **ne lemi** (DNP). Tako dva izvora od 3.3 V nikad ne rade jedan protiv drugog, a vezu možemo napraviti kasnije ako zatreba.
 - **Struja sa pina 3v3** još nije izmjerena. Naša ploča u prosjeku vuče oko 125 mA (ESP 80 mA, IR senzor 33 mA, PIC oko 10 mA), a u kratkim naletima i do oko 500 mA (ESP pri slanju, IR dioda u impulsima). Zato **uz ESP i uz priključak IR senzora idu veliki kondenzatori** (npr. 100 µF + 10 µF + 100 nF). Oni pokrivaju kratke nalete.
 - **Pull-up otpornici na I2C:** očekujemo da ih JoyCar ploča ima (SDA i SCL u mirovanju na 3.3 V). Na našoj ploči ostavljamo mjesta za dva pull-up otpornika, ali ih **ne lemimo** (DNP). Provjeriti na našem JoyCar-u.
-- **IR senzor** radi na 3.3 V (oba kratkospojnika PWR SEL na pločici moraju biti na strani 3V3, provjeriti na našoj pločici). Zato je njegov izlaz bezbjedan za PIC.
+- **IR senzor** radi na 3.3 V (oba kratkospojnika PWR SEL na pločici su na strani 3V3, provjereno 20.11.). Zato je njegov izlaz bezbjedan za PIC.
 - **Servo** dobija sa priključka SERVO 1 napon baterija, oko 6.4 V sa novim baterijama. Datasheet SG90 navodi radni napon 4.8 V (prodavci 4.8 do 6 V), pa je 6.4 V iznad toga. JoyCar je priključak ipak napravio upravo za servo iz svog kompleta. Pratiti da li se servo grije ili čudno ponaša. Za svaki slučaj na našoj ploči ostavljamo **rezervni priključak za servo** (signal sa PIC-a, 5 V, GND), pa se servo može prebaciti na 5 V bez nove ploče (Tabela pinova, dio 3). Signal od 3.3 V sa PIC-a servo prihvata.
 - **HC-SR04** dobija 5 V sa našeg konektora. ECHO je 5 V, pa ide na nožicu PIC-a koja podnosi 5 V (RB5, RB6, RB7, RB10 ili RB11), preko otpornika od 1 kΩ u seriji. Pošto PIC i HC-SR04 dobijaju napajanje istim kablom, ne može se desiti da HC-SR04 radi, a PIC nema napajanje.
 - **Boost za top** možda dolazi uz top. Ako pločica za punjenje dolazi u kompletu, na našoj ploči je ne pravimo.
@@ -214,6 +214,7 @@ U svakom stanju vozilo šalje log poruke aplikaciji (npr. "meta pronađena", "is
 ## Šta još ne znamo
 
 - **Kako je označena ivica poligona** (zid, linija na podu, ivica stola)? Bez senzora linije vidimo samo zid ili ogradu (Analiza, dio 3).
+- **Da li mreža fakulteta dozvoljava da telefon/računar i vozilo razgovaraju** (izolacija klijenata)? Provjeriti čim proradi ESP (Analiza, dio 4).
 - Smijemo li napon JoyCar baterija dovesti kablom direktno na našu ploču, ili top treba posebne baterije?
 - Koje baterije koristimo: alkalne ili punjive? (bitno za punjenje topa i za napon na servu)
 - **Šta izmjeriti na našem JoyCar-u prije narudžbe ploče** (multimetrom, oko 15 minuta):
