@@ -36,5 +36,9 @@ Ovdje bilježimo sve što je odlučeno ili potvrđeno (od asistenta, profesora i
 | 18.11. | Gdje priključujemo servo? | Na JoyCar-ov priključak SERVO 1 (signal kroz P1). Na njemu očekujemo napon baterija, oko 6.4 V. Na našoj ploči je i rezervni priključak za servo na 5 V | prijedlog (napon provjeriti) |
 | 18.11. | Gdje priključujemo HC-SR04? | Na konektor na našoj ploči (5 V, TRIG, ECHO, GND), jer kontakt P12 u slotu možda nije spojen sa ECHO na JoyCar-ovom priključku US. Ovako radi u oba slučaja | prijedlog (P12 provjeriti) |
 | 18.11. | Koliki je opseg serva SG90? | Datasheet kaže oko 180°, ali u praksi očekujemo oko 90° (impulsi 0.5 do 2.5 ms), sredina na 1.5 ms. Zato planiramo okretanje vozila za oko četvrt kruga | prijedlog (izmjeriti na našem servu) |
+| 20.11. | Na koju WiFi mrežu se spajamo? | Mreža fakulteta. Otvorena je (bez lozinke). Provjeriti izolaciju klijenata i stranicu za prijavu; rezerva je hotspot telefona | tim |
+| 20.11. | Radi li IR senzor na 3.3 V? | Da. Kratkospojnici PWR SEL su na 3V3. Bez prepreke izlaz je oko 0.19 V, sa preprekom raste. EN može ostati nespojen | test na EasyPIC Fusion v7 |
+| 20.11. | Može li PIC sa 3.3 V okinuti HC-SR04? | Da, impuls od 10 µs na TRIG sa 3.3 V radi. Knjiga na oko 11 cm izmjerena stabilno (±0.3 cm) | test na EasyPIC Fusion v7 |
+| 20.11. | Radi li naš ESP-01? | Prvi modul se ne javlja ni porukom pri paljenju. Probati drugi modul i USB adapter | test na EasyPIC Fusion v7 |
 | 18.11. | Koja nožica PIC-a ide na koji signal? | Raspored je na stranici Tabela pinova | prijedlog (potvrditi u timu) |
 | 18.11. | Ima li JoyCar pull-up otpornike na I2C? | Očekujemo da ima (SDA i SCL u mirovanju na 3.3 V). Na našoj ploči samo mjesta, ne lemimo dok ne izmjerimo | prijedlog (izmjeriti) |
