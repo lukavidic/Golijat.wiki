@@ -14,9 +14,9 @@ Ovo je arhitektura cijelog sistema (pretežno hardver, plus ponašanje vozila u 
 | **ESP8266** | Naša ploča | WiFi veza sa aplikacijom |
 | **IR distance click** (Sharp GP2Y0A60SZ0F) | U plastičnom kućištu na servu, na visini mete | Traženje mete i ugao pod kojim je meta |
 | **Servo motor** | Na autiću, nosi IR senzor | Okreće IR senzor lijevo-desno |
-| **HC-SR04** | Fiksan, nisko na prednjem dijelu vozila, gleda naprijed | Izbjegavanje sudara i provjera prije paljbe (da između nas i mete nema prepreke) |
+| **HC-SR04** | Fiksan, nisko na prednjem dijelu vozila, gleda naprijed. Kablom utaknut u JoyCar-ov priključak US | Izbjegavanje sudara i provjera prije paljbe (da između nas i mete nema prepreke) |
 | **Elektromagnetski top** | Naša ploča + cijev sa zavojnicom | Puni se i ispaljuje projektil |
-| **JoyCar ploča** | Na autiću (već postoji) | Pokreće motore i napaja servo. Na svom redu pinova daje 3.3 V, 5 V i napon baterija za našu ploču |
+| **JoyCar ploča** | Na autiću (već postoji) | Pokreće motore, napaja servo i HC-SR04 i vodi njihove signale do slota. Na svom redu pinova daje 3.3 V, 5 V i napon baterija za našu ploču |
 | **Napajanje** | Baterije 4× AA | Daje struju svim dijelovima |
 | **Aplikacija** | PC ili Android | START, STOP, prikaz log poruka |
 
@@ -25,19 +25,19 @@ Ovo je arhitektura cijelog sistema (pretežno hardver, plus ponašanje vozila u 
 ```mermaid
 flowchart LR
     APP["Aplikacija (PC/Android)"] <-->|WiFi| ESP[ESP8266]
-    ESP <-->|UART| PIC[PIC24FJ64GA702]
+    ESP <-->|"UART (TX, RX) + EN"| PIC[PIC24FJ64GA702]
+    PIC -->|"debug UART (TX)"| DBG[Računar, USB-UART]
     IR["IR senzor (Sharp)"] -->|"ADC: udaljenost"| PIC
-    PIC -->|"GPIO: EN"| IR
-    PIC -->|"PWM: ugao"| SERVO[Servo motor]
-    SERVO -. nosi .-> IR
-    HC["HC-SR04 (nisko, naprijed)"] <-->|"GPIO: TRIG, ECHO"| PIC
-    PIC -->|"GPIO: puni, pucaj, prazni"| TOP[Elektromagnetski top]
-    TOP -->|"ADC: napon kondenzatora (preko djelitelja)"| PIC
-    PIC <-->|"I2C kroz slot"| JOY[JoyCar ploča]
+    PIC <-->|"slot: I2C (SCL, SDA), PWM servo, TRIG, ECHO, napon baterije"| JOY[JoyCar ploča]
     JOY --> MOT[Motori]
+    JOY -->|"PWM: ugao"| SERVO[Servo motor]
+    SERVO -. nosi .-> IR
+    HC["HC-SR04 (nisko, naprijed)"] <-->|"TRIG, ECHO (priključak US)"| JOY
+    PIC -->|"GPIO: puni, pucaj, rezerva"| TOP[Elektromagnetski top]
+    TOP -->|"ADC: napon kondenzatora (preko djelitelja)"| PIC
 ```
 
-**Napomena:** servo priključujemo na JoyCar-ov priključak SERVO 1 (signal od PIC-a ide kroz kontakt P1). HC-SR04 priključujemo na konektor na našoj ploči, jer kontakt P12 u slotu možda nije spojen sa ECHO.
+**Napomena:** servo priključujemo na JoyCar-ov priključak SERVO 1 (signal od PIC-a ide kroz kontakt P1). HC-SR04 priključujemo na JoyCar-ov priključak US: JoyCar ga napaja, a TRIG i ECHO idu kroz kontakte P8 i P12 do PIC-a. Između pina E i kontakta P12 je na JoyCar ploči čip, pa zvučni test ne pokazuje vezu; da ECHO stiže na P12 provjeravamo mjerenjem ("Šta još ne znamo"). Za svaki slučaj na našoj ploči je i rezervni konektor za HC-SR04. IR senzor je jedini senzor koji se kablom priključuje direktno na našu ploču.
 
 **Naš JoyCar nema svojih senzora** (prepreke, linija, brzina). Sve što vozilo zna o okolini zna preko IR senzora i HC-SR04. Ako kasnije dobijemo JoyCar senzore, oni se ubadaju u JoyCar ploču i čitaju preko I2C, pa se naša ploča ne mijenja.
 
@@ -48,14 +48,15 @@ flowchart LR
 | Od → Do | Preko čega | Šta se šalje |
 |---|---|---|
 | Aplikacija ↔ ESP8266 | WiFi (postojeća mreža) | START, STOP, log poruke |
-| ESP8266 ↔ PIC | UART | Iste poruke, prosljeđene PIC-u |
+| ESP8266 ↔ PIC | UART (dvije linije: TX PIC-a na RXD modula, TXD modula na RX PIC-a) | Iste poruke, prosljeđene PIC-u |
+| PIC → ESP8266 | GPIO (ESP_EN) | Reset modula (PIC kratko spusti EN na 0) |
+| PIC → računar | Debug UART (samo TX, druga UART jedinica) | Poruke za praćenje firmware-a, nezavisno od WiFi-ja |
 | PIC → JoyCar ploča | I2C (kroz slot) | Komande za motore |
 | JoyCar → PIC | Direktno kroz slot | Napon baterije, podijeljen (oko 2.6 V pri 6.45 V), pa je bezbjedan za PIC (kontakt P2, uključuje se kratkospojnikom BAT na JoyCar ploči) |
 | IR senzor → PIC | ADC (analogni napon) | Udaljenost. Napon opada sa udaljenošću, ali ne linearno |
-| PIC → IR senzor | GPIO (EN) | Uključivanje senzora (može i trajno na 3.3 V) |
-| PIC → servo | PWM, 50 Hz | Ugao: impuls 1.5 ms = sredina. Krajnje pozicije očekujemo oko 0.5 i 2.5 ms (ukupno oko 90°). Tačne granice mjerimo na našem servu |
-| PIC ↔ HC-SR04 | GPIO (TRIG, ECHO) | PIC pošalje impuls na TRIG, senzor vrati impuls na ECHO čija dužina odgovara udaljenosti (mjeri se modulom Input Capture) |
-| PIC → top | GPIO | "puni", "pucaj" i, opciono, "prazni" (brže aktivno pražnjenje; stalni otpornik za pražnjenje postoji u svakom slučaju) |
+| PIC → servo (kroz P1 i JoyCar-ov priključak SERVO 1) | PWM, 50 Hz | Ugao: impuls 1.5 ms = sredina. Krajnje pozicije očekujemo oko 0.5 i 2.5 ms (ukupno oko 90°). Tačne granice mjerimo na našem servu |
+| PIC ↔ HC-SR04 (kroz P8, P12 i JoyCar-ov priključak US) | GPIO (TRIG, ECHO) | PIC pošalje impuls na TRIG, senzor vrati impuls na ECHO čija dužina odgovara udaljenosti (mjeri se modulom Input Capture) |
+| PIC → top | GPIO | "puni", "pucaj" i rezervni signal (npr. aktivno pražnjenje; stalni otpornik za pražnjenje postoji u svakom slučaju) |
 | Top → PIC | ADC, preko djelitelja napona | Napon na kondenzatoru (da znamo kad je napunjen). Visok napon se ne smije dovesti direktno na PIC! |
 
 ### Kontakti slota
@@ -69,7 +70,7 @@ Imena kontakata (P0, P1...) su ista kao na micro:bit-u. Tabela je napravljena po
 | P19, P20 | I2C (SCL, SDA): motori JoyCar-a | Koristimo |
 | P1 | Servo 1 | Servo sa IR senzorom (JoyCar-ov priključak SERVO 1) |
 | P13 | Servo 2 | Ne koristimo |
-| P8, P12 | Ultrazvučni senzor (TRIG, ECHO) | Ne koristimo: HC-SR04 je na našem konektoru. Moguće je da P12 **nije** spojen sa ECHO na priključku US. Kontakte pravimo, ali ih spajamo samo preko mjesta za 0 Ω (DNP) |
+| P8, P12 | Ultrazvučni senzor (TRIG, ECHO) | Koristimo: HC-SR04 je u JoyCar-ovom priključku US. Kontakti idu preko 0 Ω (lemi se) i 1 kΩ do PIC-a. Ako veza kroz slot ne radi, 0 Ω se skidaju i HC-SR04 ide na naš rezervni konektor |
 | P2 | Napon baterije, podijeljen (kratkospojnik BAT). Oko 2.6 V pri 6.45 V | Na ADC nožicu |
 | P14, P15 | Senzori brzine, samo kod revizije 1.3 i novije | Ne koristimo, nemamo senzore brzine |
 | P0 | LED svjetla (8 adresabilnih LED) | Ne koristimo. Otpornik prema masi, da se LED ne pale nasumično |
@@ -89,18 +90,18 @@ Imena kontakata (P0, P1...) su ista kao na micro:bit-u. Tabela je napravljena po
 | I2C prema JoyCar-u | 2 | Fiksne nožice, ne mogu se premještati |
 | UART prema ESP8266 | 2 | Mogu se mapirati (PPS) |
 | Debug UART (samo TX) | 1 | Druga UART jedinica PIC-a, na konektor sa 2 pina (TX, GND). Tako firmware šalje poruke na računar i dok ESP radi |
-| Reset ESP8266 | 1 | Preporučeno. Ide na nožicu EN modula (EN mora imati pull-up, inače modul ne startuje) |
-| IR senzor (OUT, EN) | 2 | OUT mora na ADC nožicu, EN opciono |
-| Servo | 1 | Nožica sa PWM-om (Output Compare / MCCP) |
-| HC-SR04 (TRIG, ECHO) | 2 | Na konektor na našoj ploči. ECHO na nožicu koja podnosi 5 V (RB5, RB6, RB7, RB10, RB11), preko 1 kΩ. Mjeri se modulom Input Capture |
-| Top (puni, pucaj, napon, prazni) | 3–4 | Napon na ADC nožicu |
+| Reset ESP8266 | 1 | Ide na nožicu EN modula (EN mora imati pull-up, inače modul ne startuje) |
+| IR senzor (OUT) | 1 | OUT na ADC nožicu. EN se ne spaja: pull-up na pločici drži senzor uključenim, a gašenje nam ne treba |
+| Servo | 1 | Nožica sa PWM-om (Output Compare), kroz kontakt P1 |
+| HC-SR04 (TRIG, ECHO) | 2 | Kroz kontakte P8 i P12. Obje na nožice koje podnose 5 V (RB5, RB6, RB7, RB10, RB11), preko 1 kΩ. ECHO se mjeri modulom Input Capture |
+| Top (puni, pucaj, napon, rezerva) | 4 | Napon na ADC nožicu |
 | Napon baterije (kroz slot, P2) | 1 | ADC nožica. Za log "baterija slaba" |
-| Programiranje (ICSP: PGEC, PGED) | 2 | Plus MCLR, koja ionako ima svoju nožicu |
+| Programiranje (ICSP: PGC1, PGD1) | 2 | Plus MCLR, koja ionako ima svoju nožicu |
 | LED za debug | 1 | |
-| Taster START/STOP na ploči | 1 | Opciono, ako ostane nožica. Korisno za probe bez aplikacije |
-| **Ukupno** | **oko 19–20** | Od 21 slobodne nožice |
+| Rezerve | 3 | Na konektor za proširenje, za ono što zatreba kasnije |
+| **Ukupno** | **21** | Od 21 slobodne nožice |
 
-PIC24FJ64GA702 ima 28 nožica, ali je oko 7 zauzeto napajanjem, VCAP-om i MCLR-om, pa za ulaze/izlaze ostaje oko 21. **Pinova je dovoljno, ali tijesno.** Zato prvo planiramo obavezne, a opcione dodajemo ako ostane mjesta. Tačan raspored je na stranici [[Tabela pinova]]. Raspored zavisi i od slota: signal koji ide kroz slot mora doći na tačno određen kontakt (I2C na P19 i P20, servo na P1, napon baterije na P2).
+PIC24FJ64GA702 ima 28 nožica, ali je 7 zauzeto napajanjem, VCAP-om i MCLR-om, pa za ulaze/izlaze ostaje 21. Taster START/STOP nismo stavili (START/STOP ide iz aplikacije), a ni EN za IR senzor, pa ostaju **tri rezervne nožice** i jedna rezervna za top. Tačan raspored je na stranici [[Tabela pinova]]. Raspored zavisi i od slota: signal koji ide kroz slot mora doći na tačno određen kontakt (I2C na P19 i P20, servo na P1, napon baterije na P2).
 
 ---
 
@@ -111,7 +112,7 @@ PIC24FJ64GA702 ima 28 nožica, ali je oko 7 zauzeto napajanjem, VCAP-om i MCLR-o
 **Plan: napajanje kablom sa reda pinova JoyCar ploče, bez regulatora na našoj ploči.** Na tom redu pinova očekujemo 3.3 V, 5 V i oko 6.4 V (izmjeriti, vidi "Šta još ne znamo").
 - Kabl sa 4 žice ide sa reda pinova JoyCar ploče (pinovi **3v3, 5V, V_BAT, GND**, JoyCar uputstvo, str. 32) na **konektor napajanja naše ploče**.
 - **3.3 V** (pin 3v3): PIC, ESP i IR senzor. Izmjeriti da li ostaje stabilan dok rade ESP i motori.
-- **5 V** (pin 5V): samo HC-SR04 (konektor na našoj ploči).
+- **5 V** (pin 5V): samo rezervni priključci (za HC-SR04 i servo), konektor topa i konektor za proširenje. HC-SR04 normalno napaja JoyCar preko priključka US.
 - **V_BAT**: samo top, preko osigurača i kratkospojnika kojim se top može odvojiti.
 - **Servo** ostaje na JoyCar-ovom priključku SERVO 1 (signal kroz P1). Napaja ga JoyCar.
 - Red pinova je iza JoyCar-ovog prekidača, pa se cijela naša ploča pali i gasi JoyCar-ovim prekidačem.
@@ -126,32 +127,35 @@ flowchart TD
     IN -->|"3.3 V"| PIC[PIC24]
     IN -->|"3.3 V"| ESP[ESP8266]
     IN -->|"3.3 V"| IR["IR senzor (Sharp)"]
-    IN -->|"5 V"| HC["HC-SR04 (konektor na našoj ploči)"]
+    JOY -->|"priključak US, 5 V"| HC["HC-SR04"]
+    IN -->|"5 V"| RES["Rezervni priključci (HC-SR04, servo)"]
     IN -->|"V_BAT, preko osigurača i kratkospojnika"| BOOST["Kolo za punjenje topa"]
     BOOST --> CAP["Kondenzator topa (visok napon)"]
 ```
 
 **Na šta pazimo:**
 - Masa (GND) naše ploče i JoyCar ploče je zajednička (kroz slot i kroz kabl), inače I2C neće raditi.
-- **Konektor napajanja mora imati ključ** (ne smije se moći okrenuti naopako), npr. JST XH sa 4 pina. Okrenut kabl bi doveo V_BAT na 3.3 V i uništio PIC i ESP.
+- **Konektor napajanja mora imati ključ** (ne smije se moći okrenuti naopako), npr. JST XH sa 4 pina. Okrenut kabl bi doveo V_BAT na 3.3 V i uništio PIC i ESP. Na strani JoyCar-a su pojedinačne žice, pa se mogu zamijeniti: žice različitih boja i označene, i **prije prvog utakanja ploče izmjeriti napone na našem kraju kabla**.
+- **Rezervno mjesto za naš regulator 3.3 V** (ne lemi se): ako se pokaže da JoyCar-ov 3.3 V ne drži ESP i IR senzor, zalemi se LDO (ulaz sa V_BAT), a veza sa JoyCar-ovim 3.3 V se prekine skidanjem otpornika 0 Ω. Nikad oba istovremeno.
 - **Kontakt 3V u slotu** vodimo do 3.3 V naše ploče samo preko mjesta za otpornik 0 Ω, koji se **ne lemi** (DNP). Tako dva izvora od 3.3 V nikad ne rade jedan protiv drugog, a vezu možemo napraviti kasnije ako zatreba.
-- **Struja sa pina 3v3** još nije izmjerena. Naša ploča u prosjeku vuče oko 125 mA (ESP 80 mA, IR senzor 33 mA, PIC oko 10 mA), a u kratkim naletima i do oko 500 mA (ESP pri slanju, IR dioda u impulsima). Zato **uz ESP i uz priključak IR senzora idu veliki kondenzatori** (npr. 100 µF + 10 µF + 100 nF). Oni pokrivaju kratke nalete.
+- **Struja sa pina 3v3** još nije izmjerena. Naša ploča u prosjeku vuče oko 125 mA (ESP 80 mA, IR senzor 33 mA, PIC oko 10 mA), a u kratkim naletima i do oko 500 mA (ESP pri slanju, IR dioda u impulsima). Zato **uz ESP (100 µF + 10 µF + 100 nF) i uz priključak IR senzora (100 µF + 100 nF) idu veliki kondenzatori**. Oni pokrivaju kratke nalete.
 - **Pull-up otpornici na I2C:** očekujemo da ih JoyCar ploča ima (SDA i SCL u mirovanju na 3.3 V). Na našoj ploči ostavljamo mjesta za dva pull-up otpornika, ali ih **ne lemimo** (DNP). Provjeriti na našem JoyCar-u.
 - **IR senzor** radi na 3.3 V (oba kratkospojnika PWR SEL na pločici su na strani 3V3, provjereno 20.11.). Zato je njegov izlaz bezbjedan za PIC.
 - **Servo** dobija sa priključka SERVO 1 napon baterija, oko 6.4 V sa novim baterijama. Datasheet SG90 navodi radni napon 4.8 V (prodavci 4.8 do 6 V), pa je 6.4 V iznad toga. JoyCar je priključak ipak napravio upravo za servo iz svog kompleta. Pratiti da li se servo grije ili čudno ponaša. Za svaki slučaj na našoj ploči ostavljamo **rezervni priključak za servo** (signal sa PIC-a, 5 V, GND), pa se servo može prebaciti na 5 V bez nove ploče (Tabela pinova, dio 3). Signal od 3.3 V sa PIC-a servo prihvata.
-- **HC-SR04** dobija 5 V sa našeg konektora. ECHO je 5 V, pa ide na nožicu PIC-a koja podnosi 5 V (RB5, RB6, RB7, RB10 ili RB11), preko otpornika od 1 kΩ u seriji. Pošto PIC i HC-SR04 dobijaju napajanje istim kablom, ne može se desiti da HC-SR04 radi, a PIC nema napajanje.
+- **HC-SR04** dobija 5 V sa JoyCar-ovog priključka US. Očekujemo da ECHO na kontaktu P12 dolazi kao oko 3.3 V (prolazi kroz čip na JoyCar ploči), a da linija TRIG (P8) miruje na oko 5 V kad je senzor utaknut. Zato **i TRIG i ECHO idu na nožice PIC-a koje podnose 5 V** (RB6, RB7), preko otpornika od 1 kΩ u seriji, a **na ECHO ne stavljamo djelitelj napona** (signal od 3.3 V bi pao ispod praga jedinice). Pošto PIC i HC-SR04 dobijaju napajanje sa JoyCar-a, iza istog prekidača, ne može se desiti da HC-SR04 radi, a PIC nema napajanje.
 - **Boost za top** možda dolazi uz top. Ako pločica za punjenje dolazi u kompletu, na našoj ploči je ne pravimo.
 - **Baterije dijelimo sa motorima i servom.** Kad motori kreću, servo se okreće i top se puni u isto vrijeme, napon može kratko pasti i resetovati PIC ili ESP. Zato top punimo samo dok vozilo stoji (firmware).
 - **Napon baterije** čitamo sa kontakta P2 (JoyCar ga dijeli: oko 2.6 V pri 6.45 V) i šaljemo log "baterija slaba".
 
 ### Bezbjednost topa (obavezno na šemi)
 - **Osigurač i kratkospojnik na napajanju topa.** Osigurač štiti baterije i ploču ako se u topu napravi kratak spoj. Kratkospojnikom se top fizički odvoji od napajanja, npr. dok se ispituje ostatak vozila.
-- **Otpornik za pražnjenje kondenzatora, stalno spojen.** Kad se vozilo ugasi, PIC više ne radi i ne može isprazniti kondenzator. Samo stalno spojen otpornik ga sigurno isprazni. Aktivno pražnjenje (preko PIC-a) može biti dodatak, ali ne i jedina zaštita.
-- **Pull-down otpornici na signalima "puni" i "pucaj".** Dok se PIC pali, resetuje ili programira, njegove nožice "plutaju". Bez pull-down otpornika top bi mogao sam početi da se puni ili čak opaliti.
+- **Otpornik za pražnjenje kondenzatora, stalno spojen, i to na samom kondenzatoru (na topu).** Kad se vozilo ugasi, PIC više ne radi i ne može isprazniti kondenzator. Samo stalno spojen otpornik ga sigurno isprazni. Na našoj ploči ne bi pomogao: kad se kabl izvuče, kondenzator bi ostao napunjen. Aktivno pražnjenje (preko PIC-a, signal TOP_AUX) može biti dodatak, ali ne i jedina zaštita.
+- **Pull-down otpornici na signalima "puni", "pucaj" i rezervnom signalu topa.** Dok se PIC pali, resetuje ili programira, njegove nožice "plutaju". Bez pull-down otpornika top bi mogao sam početi da se puni ili čak opaliti.
 - **Signal "pucaj" sa PIC-a je 3.3 V i male struje.** Element za okidanje (MOSFET ili tiristor) mora se tim signalom sigurno uključiti. Ako ne može, između ide drajver (tranzistor). Biramo ga kad saznamo šta dolazi uz top.
-- **Zaštita ADC ulaza za napon kondenzatora:** osim djelitelja, zener dioda (ili dioda prema 3.3 V) na ulazu PIC-a, za slučaj da djelitelj zakaže ili je pogrešno izabran.
+- **Zaštita ADC ulaza za napon kondenzatora:** osim djelitelja, otpornik 1 kΩ i dvostruka Schottky dioda (prema 3.3 V i prema masi) na ulazu PIC-a, za slučaj da djelitelj zakaže ili je pogrešno izabran. Zener dioda od 3.3 V nije dobra, jer pušta struju već ispod 3.3 V i kvari mjerenje.
+- **Napon kondenzatora ima svoj konektor**, odvojen od signala topa. Ako je napon visok, djelitelj je bolje staviti na strani topa, pa kroz kabl ide samo napon ispod 3.3 V.
 - **Dio pod visokim naponom** je na ploči fizički odvojen od ostatka, sa većim razmakom između vodova, i jasno označen.
-- **Velike struje topa** (pražnjenje kroz zavojnicu) vode se posebnim, širokim vodovima, da ne prolaze ispod PIC-a i ESP-a i ne ometaju ih.
+- **Velike struje topa** (pražnjenje kroz zavojnicu) vode se posebnim, širokim vodovima (napajanje topa najmanje 1.5 mm), da ne prolaze ispod PIC-a i ESP-a i ne ometaju ih.
 
 **Ako ne smijemo top napajati sa JoyCar baterija:** top dobija **posebne baterije** i svoj boost. Ostatak ploče se napaja kao i do sada.
 
@@ -219,10 +223,15 @@ U svakom stanju vozilo šalje log poruke aplikaciji (npr. "meta pronađena", "is
 - Koje baterije koristimo: alkalne ili punjive? (bitno za punjenje topa i za napon na servu)
 - **Šta izmjeriti na našem JoyCar-u prije narudžbe ploče** (multimetrom, oko 15 minuta):
   - napone na redu pinova (očekujemo 3.3 V, 5 V i oko 6.4 V) i da li 3.3 V ostaje stabilan dok rade ESP i motori,
+  - **V_BAT na redu pinova sa prekidačem na OFF: mora biti 0 V** (inače bi top ostao pod naponom i kad je vozilo ugašeno),
   - pull-up otpornike na I2C: JoyCar uključen, prazan slot, napon na SDA i SCL (P20 i P19) prema GND; oko 3.3 V znači da postoje,
-  - da li je P12 spojen sa pinom E na priključku US (JoyCar isključen, zvučni test),
+  - **da li ECHO stiže na P12:** HC-SR04 u priključak US, EasyPIC ulaz preko 1 kΩ na P12, TRIG preko 1 kΩ na P8 (oba su izvedena i na red pinova), HC-SR04 test program. Zvučni test tu ne pomaže, jer je između pina E i P12 čip,
+  - napon na P8 u mirovanju sa utaknutim senzorom (očekujemo oko 5 V),
+  - napon na P2 (kratkospojnik na BAT; očekujemo oko 2.6 V pri 6.4 V),
+  - motore preko I2C sa EasyPIC-a (adresa 0x70), točkovi u zraku,
   - napon na priključku SERVO 1 (očekujemo napon baterija),
-  - da li JoyCar daje napon na kontakt 3V u slotu.
+  - da li JoyCar daje napon na kontakt 3V u slotu,
+  - mjere slota i prostora oko njega (koliko visoko i široko smije biti ono što stoji na našoj ploči).
 - Koji servo koristimo, koliki mu je opseg (očekujemo oko 90°) i podnosi li 6.4 V sa priključka SERVO 1?
 - Šta dolazi u kompletu topa, na koji napon se puni kondenzator i kako se projektil vraća u cijev?
 
@@ -231,5 +240,5 @@ U svakom stanju vozilo šalje log poruke aplikaciji (npr. "meta pronađena", "is
 
 ## Šta dalje
 
-- **Tabela pinova** je na posebnoj stranici [[Tabela pinova]]. Sljedeće **biramo komponente**.
-- Zatim crtamo **električnu šemu**, pa **štampanu ploču**. Sve osim topa se može crtati odmah. Za top na šemu ide konektor i zaštita (osigurač, kratkospojnik, pull-down, djelitelj sa zaštitom, otpornik za pražnjenje), a vrijednosti se upisuju kad stigne komplet. Ploča ide u fabrikaciju okvirno do kraja novembra.
+- **Tabela pinova** je na posebnoj stranici [[Tabela pinova]] (dogovorena 21.11.). Sljedeće **biramo komponente**.
+- Zatim crtamo **električnu šemu**, pa **štampanu ploču**. Sve osim topa se može crtati odmah. Za top na šemu idu konektori i zaštita (osigurač, kratkospojnik, pull-down, djelitelj sa zaštitom); otpornik za pražnjenje je na samom kondenzatoru topa, a vrijednosti se upisuju kad stigne komplet. Ploča ide u fabrikaciju okvirno do kraja novembra.

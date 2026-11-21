@@ -34,11 +34,20 @@ Ovdje bilježimo sve što je odlučeno ili potvrđeno (od asistenta, profesora i
 | 18.11. | Ima li kontakt za 5 V na ivici micro:bit-a (u slotu)? | Ne. Od napona su na ivici samo 3V i GND. 5 V postoji samo na redu pinova JoyCar ploče | micro:bit dokumentacija, Joy-IT dijagram ploče |
 | 18.11. | Odakle naša ploča dobija napajanje? | Kablom sa 4 žice sa reda pinova JoyCar ploče: 3v3 (PIC, ESP, IR), 5V (HC-SR04), V_BAT (top), GND. Bez regulatora na našoj ploči. Kontakt 3V u slotu se ne koristi (mjesto za 0 Ω, ne lemi se) | tim + prijedlog (napone provjeriti) |
 | 18.11. | Gdje priključujemo servo? | Na JoyCar-ov priključak SERVO 1 (signal kroz P1). Na njemu očekujemo napon baterija, oko 6.4 V. Na našoj ploči je i rezervni priključak za servo na 5 V | prijedlog (napon provjeriti) |
-| 18.11. | Gdje priključujemo HC-SR04? | Na konektor na našoj ploči (5 V, TRIG, ECHO, GND), jer kontakt P12 u slotu možda nije spojen sa ECHO na JoyCar-ovom priključku US. Ovako radi u oba slučaja | prijedlog (P12 provjeriti) |
+| 18.11. | Gdje priključujemo HC-SR04? | Na konektor na našoj ploči (5 V, TRIG, ECHO, GND), jer kontakt P12 u slotu možda nije spojen sa ECHO na JoyCar-ovom priključku US. Ovako radi u oba slučaja | prijedlog, promijenjeno 21.11. |
 | 18.11. | Koliki je opseg serva SG90? | Datasheet kaže oko 180°, ali u praksi očekujemo oko 90° (impulsi 0.5 do 2.5 ms), sredina na 1.5 ms. Zato planiramo okretanje vozila za oko četvrt kruga | prijedlog (izmjeriti na našem servu) |
 | 20.11. | Na koju WiFi mrežu se spajamo? | Mreža fakulteta. Otvorena je (bez lozinke). Provjeriti izolaciju klijenata i stranicu za prijavu; rezerva je hotspot telefona | tim |
 | 20.11. | Radi li IR senzor na 3.3 V? | Da. Kratkospojnici PWR SEL su na 3V3. Bez prepreke izlaz je oko 0.19 V, sa preprekom raste. EN može ostati nespojen | test na EasyPIC Fusion v7 |
 | 20.11. | Može li PIC sa 3.3 V okinuti HC-SR04? | Da, impuls od 10 µs na TRIG sa 3.3 V radi. Knjiga na oko 11 cm izmjerena stabilno (±0.3 cm) | test na EasyPIC Fusion v7 |
 | 20.11. | Radi li naš ESP-01? | Prvi modul se ne javlja ni porukom pri paljenju. Probati drugi modul i USB adapter | test na EasyPIC Fusion v7 |
-| 18.11. | Koja nožica PIC-a ide na koji signal? | Raspored je na stranici Tabela pinova | prijedlog (potvrditi u timu) |
+| 18.11. | Koja nožica PIC-a ide na koji signal? | Raspored je na stranici Tabela pinova | prijedlog, dogovoreno 21.11. |
 | 18.11. | Ima li JoyCar pull-up otpornike na I2C? | Očekujemo da ima (SDA i SCL u mirovanju na 3.3 V). Na našoj ploči samo mjesta, ne lemimo dok ne izmjerimo | prijedlog (izmjeriti) |
+| 21.11. | Gdje priključujemo HC-SR04? | Na JoyCar-ov priključak US. TRIG i ECHO idu kroz P8 i P12 (preko 0 Ω i 1 kΩ). Između pina E i P12 je čip na JoyCar ploči, zato zvučni test nije pokazao vezu. Rezervni konektor za HC-SR04 ostaje na našoj ploči | tim (ECHO na P12 provjeriti mjerenjem) |
+| 21.11. | Na koje nožice idu TRIG i ECHO? | TRIG na RB6, ECHO na RB7, obje preko 1 kΩ, obje podnose 5 V. Na ECHO nema djelitelja | tim |
+| 21.11. | Treba li taster START/STOP na ploči? | Ne. START/STOP ide iz aplikacije, a RA1 je rezerva | tim |
+| 21.11. | Treba li EN IR senzora spojiti na PIC? | Ne. Pull-up na pločici drži senzor uključenim, a gašenje nam ne treba. RB2 je rezerva, prema EN samo mjesto za 0 Ω | tim |
+| 21.11. | Šta je sa slobodnim nožicama? | RB2, RA1 i RA4 idu na konektor za proširenje (sa 3.3 V, 5 V, GND, SDA, SCL). RA0 je rezervni signal za top | tim (savjet asistenta: ostaviti rezervne pinove) |
+| 21.11. | Na koje nožice idu LED i "pucaj"? | LED na RA3, "pucaj" na RA2. Na RA3 ništa za top, jer RA3 može izbacivati takt dok konfiguracija čipa nije podešena | tim |
+| 21.11. | Koji programski konektor? | Na ploči oba: za mikroProg (2×5) i za PICkit (1×6), na iste veze. Lemi se onaj koji treba | tim |
+| 21.11. | Šta ako JoyCar-ov 3.3 V ne izdrži ESP i IR senzor? | Na ploči je rezervno mjesto za naš regulator 3.3 V (ne lemi se dok ne zatreba) | tim |
+| 21.11. | Gdje je otpornik za pražnjenje kondenzatora topa? | Na samom kondenzatoru (na topu). Napon kondenzatora ima svoj konektor | tim |
