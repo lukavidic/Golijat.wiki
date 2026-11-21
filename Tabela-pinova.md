@@ -59,8 +59,12 @@ Izvor: datasheet, str. 126 do 140 (nožice i PPS) i 331 do 337 (konfiguracioni b
 | Šta | Zašto |
 |---|---|
 | JTAGEN isključen | Inače JTAG drži RB8 do RB11, pa ne rade I2C i UART |
+| FNOSC: FRC ili FRC sa PLL-om; PLLSS: FRC; PLLMODE: ×4 (ako koristimo PLL) | Podrazumijevani izbor oscilatora na nekim revizijama čipa ne proradi, a bez kristala PLLSS mora biti FRC, inače čip stane (errata) |
+| POSCMD isključen | Nemamo kristal. Inače RA2 (TOP_FIRE) i RA3 (LED) rade za kristal |
 | OSCIOFCN isključen | Inače RA3 (LED) izbacuje takt |
 | SOSCSEL digitalni režim | Inače RB4 (DEBUG_TX) i RA4 rade za kristal od 32 kHz |
+| ALTI2C1 ne dirati | Inače I2C1 prelazi na RB5 i RB6, gdje su servo i TRIG |
+| Watchdog (FWDTEN) isključen na početku | Po defaultu je uključen, pa bi se čip stalno resetovao. Uključujemo ga kad firmware bude spreman |
 | ANSELA i ANSELB | Poslije reseta su analogne RA0 do RA3, RB0 do RB3, RB9 i RB12 do RB15 (str. 127, 132). Analogne ostaju samo RB13, RB14 i RB15. Sve ostale prebaciti u digitalne, **i RB9 (SDA)**, inače I2C ne radi |
 | PPS | UART1 TX → RB10, UART1 RX ← RB11, UART2 TX → RB4, OC1 → RB5, IC1 ← RB7 |
 | Na početku programa | TOP_CHARGE, TOP_FIRE i TOP_AUX postaviti na 0 i tek onda ih napraviti izlazima |
@@ -104,6 +108,8 @@ Brojevi pinova su prijedlog. Bitno je da su isti na šemi i na kablu.
 | P20 | SDA (RB9), mjesto za pull-up 10 kΩ prema 3.3 V (DNP) |
 
 **Redoslijed na TRIG i ECHO:** kontakt u slotu → 0 Ω → čvor sa pinom rezervnog konektora HC-SR04 → 1 kΩ → PIC. Kad se 0 Ω skine, slot je odvojen, a rezervni konektor ostaje spojen na PIC.
+
+**Nivo ECHO na P12:** PIC24 jedinicu prepoznaje tek iznad 2.64 V. Visinu impulsa mjerimo prije narudžbe ploče. Ako je preniska, HC-SR04 ide na rezervni konektor (ploča se ne mijenja).
 
 ---
 

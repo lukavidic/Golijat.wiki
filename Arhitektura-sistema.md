@@ -93,7 +93,7 @@ Imena kontakata (P0, P1...) su ista kao na micro:bit-u. Tabela je napravljena po
 | Reset ESP8266 | 1 | Ide na nožicu EN modula (EN mora imati pull-up, inače modul ne startuje) |
 | IR senzor (OUT) | 1 | OUT na ADC nožicu. EN se ne spaja: pull-up na pločici drži senzor uključenim, a gašenje nam ne treba |
 | Servo | 1 | Nožica sa PWM-om (Output Compare), kroz kontakt P1 |
-| HC-SR04 (TRIG, ECHO) | 2 | Kroz kontakte P8 i P12. Obje na nožice koje podnose 5 V (RB5, RB6, RB7, RB10, RB11), preko 1 kΩ. ECHO se mjeri modulom Input Capture |
+| HC-SR04 (TRIG, ECHO) | 2 | Kroz kontakte P8 i P12. Obje na nožice koje podnose 5 V (RB6 i RB7), preko 1 kΩ. ECHO se mjeri modulom Input Capture |
 | Top (puni, pucaj, napon, rezerva) | 4 | Napon na ADC nožicu |
 | Napon baterije (kroz slot, P2) | 1 | ADC nožica. Za log "baterija slaba" |
 | Programiranje (ICSP: PGC1, PGD1) | 2 | Plus MCLR, koja ionako ima svoju nožicu |
@@ -142,7 +142,7 @@ flowchart TD
 - **Pull-up otpornici na I2C:** očekujemo da ih JoyCar ploča ima (SDA i SCL u mirovanju na 3.3 V). Na našoj ploči ostavljamo mjesta za dva pull-up otpornika, ali ih **ne lemimo** (DNP). Provjeriti na našem JoyCar-u.
 - **IR senzor** radi na 3.3 V (oba kratkospojnika PWR SEL na pločici su na strani 3V3, provjereno 20.11.). Zato je njegov izlaz bezbjedan za PIC.
 - **Servo** dobija sa priključka SERVO 1 napon baterija, oko 6.4 V sa novim baterijama. Datasheet SG90 navodi radni napon 4.8 V (prodavci 4.8 do 6 V), pa je 6.4 V iznad toga. JoyCar je priključak ipak napravio upravo za servo iz svog kompleta. Pratiti da li se servo grije ili čudno ponaša. Za svaki slučaj na našoj ploči ostavljamo **rezervni priključak za servo** (signal sa PIC-a, 5 V, GND), pa se servo može prebaciti na 5 V bez nove ploče (Tabela pinova, dio 3). Signal od 3.3 V sa PIC-a servo prihvata.
-- **HC-SR04** dobija 5 V sa JoyCar-ovog priključka US. Očekujemo da ECHO na kontaktu P12 dolazi kao oko 3.3 V (prolazi kroz čip na JoyCar ploči), a da linija TRIG (P8) miruje na oko 5 V kad je senzor utaknut. Zato **i TRIG i ECHO idu na nožice PIC-a koje podnose 5 V** (RB6, RB7), preko otpornika od 1 kΩ u seriji, a **na ECHO ne stavljamo djelitelj napona** (signal od 3.3 V bi pao ispod praga jedinice). Pošto PIC i HC-SR04 dobijaju napajanje sa JoyCar-a, iza istog prekidača, ne može se desiti da HC-SR04 radi, a PIC nema napajanje.
+- **HC-SR04** dobija 5 V sa JoyCar-ovog priključka US. Očekujemo da ECHO na kontaktu P12 dolazi kao oko 3.3 V (prolazi kroz čip na JoyCar ploči), a da linija TRIG (P8) miruje na oko 5 V kad je senzor utaknut. Zato **i TRIG i ECHO idu na nožice PIC-a koje podnose 5 V** (RB6, RB7), preko otpornika od 1 kΩ u seriji, a **na ECHO ne stavljamo djelitelj napona** (signal od 3.3 V bi pao ispod praga jedinice). PIC24 jedinicu sigurno prepoznaje tek iznad 2.64 V (0.8 × 3.3 V), pa visinu ECHO impulsa na P12 mjerimo prije narudžbe ploče. Ako je preniska, HC-SR04 se prebacuje na rezervni konektor na našoj ploči (tamo ECHO dolazi kao 5 V, koje RB7 podnosi). Pošto PIC i HC-SR04 dobijaju napajanje sa JoyCar-a, iza istog prekidača, ne može se desiti da HC-SR04 radi, a PIC nema napajanje.
 - **Boost za top** možda dolazi uz top. Ako pločica za punjenje dolazi u kompletu, na našoj ploči je ne pravimo.
 - **Baterije dijelimo sa motorima i servom.** Kad motori kreću, servo se okreće i top se puni u isto vrijeme, napon može kratko pasti i resetovati PIC ili ESP. Zato top punimo samo dok vozilo stoji (firmware).
 - **Napon baterije** čitamo sa kontakta P2 (JoyCar ga dijeli: oko 2.6 V pri 6.45 V) i šaljemo log "baterija slaba".
@@ -226,6 +226,7 @@ U svakom stanju vozilo šalje log poruke aplikaciji (npr. "meta pronađena", "is
   - **V_BAT na redu pinova sa prekidačem na OFF: mora biti 0 V** (inače bi top ostao pod naponom i kad je vozilo ugašeno),
   - pull-up otpornike na I2C: JoyCar uključen, prazan slot, napon na SDA i SCL (P20 i P19) prema GND; oko 3.3 V znači da postoje,
   - **da li ECHO stiže na P12:** HC-SR04 u priključak US, EasyPIC ulaz preko 1 kΩ na P12, TRIG preko 1 kΩ na P8 (oba su izvedena i na red pinova), HC-SR04 test program. Zvučni test tu ne pomaže, jer je između pina E i P12 čip,
+  - **visinu ECHO impulsa na P12** (osciloskopom ili ADC-om): treba biti bar oko 2.9 V. PIC24 jedinicu prepoznaje tek od 2.64 V, a dsPIC na EasyPIC-u već od oko 2.3 V, pa to što test radi na EasyPIC-u nije dovoljan dokaz,
   - napon na P8 u mirovanju sa utaknutim senzorom (očekujemo oko 5 V),
   - napon na P2 (kratkospojnik na BAT; očekujemo oko 2.6 V pri 6.4 V),
   - motore preko I2C sa EasyPIC-a (adresa 0x70), točkovi u zraku,
@@ -235,7 +236,7 @@ U svakom stanju vozilo šalje log poruke aplikaciji (npr. "meta pronađena", "is
 - Koji servo koristimo, koliki mu je opseg (očekujemo oko 90°) i podnosi li 6.4 V sa priključka SERVO 1?
 - Šta dolazi u kompletu topa, na koji napon se puni kondenzator i kako se projektil vraća u cijev?
 
-- U kojem alatu crtamo šemu i ploču, gdje se ploča fabrikuje i koja su ograničenja (broj slojeva, najmanja širina vodova, debljina ploče i pozlaćeni ivični kontakti zbog slota)?
+- Gdje se ploča fabrikuje i koja su ograničenja (broj slojeva, najmanja širina vodova, debljina ploče i pozlaćeni ivični kontakti zbog slota)?
 - Dobijamo li komponente (konektori, PIC u kom kućištu, ESP modul) od fakulteta ili ih naručujemo sami, i koliko traje nabavka?
 
 ## Šta dalje
