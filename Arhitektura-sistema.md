@@ -24,18 +24,18 @@ Ovo je arhitektura cijelog sistema (pretežno hardver, plus ponašanje vozila u 
 
 ```mermaid
 flowchart LR
-    APP["Aplikacija (PC/Android)"] <-->|WiFi| ESP[ESP8266]
-    ESP <-->|"UART (TX, RX) + EN"| PIC[PIC24FJ64GA702]
-    PIC -->|"debug UART (TX)"| DBG[Računar, USB-UART]
-    IR["IR senzor (Sharp)"] -->|"ADC: udaljenost"| PIC
-    PIC <-->|"slot: I2C (SCL, SDA), PWM servo, TRIG, ECHO, napon baterije"| JOY[JoyCar ploča]
-    JOY --> MOT[Motori]
-    JOY -->|"PWM: ugao"| SERVO[Servo motor]
-    SERVO -. nosi .-> IR
-    HC["HC-SR04 (nisko, naprijed)"] <-->|"TRIG, ECHO (priključak US)"| JOY
-    PIC -->|"GPIO: puni, pucaj, rezerva"| TOP[Elektromagnetski top]
-    TOP -->|"ADC: napon kondenzatora (preko djelitelja)"| PIC
+    APP["Aplikacija<br>(PC / Android)"] <-->|"WiFi"| ESP["ESP8266<br>(ESP-01)"]
+    ESP <-->|"UART: TX, RX<br>EN (reset)"| PIC["<br><b>PIC24FJ64GA702</b><br>(naša ploča)<br><br>"]
+    IR["IR senzor (Sharp)<br>na servu"] -->|"ADC: udaljenost"| PIC
+    PIC -->|"debug UART (TX)"| DBG["Računar<br>(USB-UART)"]
+    PIC <-->|"puni, pucaj, rezerva<br>napon kondenzatora (ADC)"| TOP["Elektromagnetski<br>top"]
+    PIC <-->|"slot:<br>I2C (P19, P20)<br>servo PWM (P1)<br>TRIG, ECHO (P8, P12)<br>napon baterije (P2)"| JOY["JoyCar ploča"]
+    JOY -->|"drajveri"| MOT["Motori"]
+    JOY -->|"PWM (SERVO 1)"| SERVO["Servo<br>(nosi IR senzor)"]
+    JOY <-->|"TRIG, ECHO (US)"| HC["HC-SR04<br>(nisko, naprijed)"]
 ```
+
+Strelica pokazuje smjer signala. Šta tačno ide kojom vezom piše u tabeli u dijelu 2.
 
 **Napomena:** servo priključujemo na JoyCar-ov priključak SERVO 1 (signal od PIC-a ide kroz kontakt P1). HC-SR04 priključujemo na JoyCar-ov priključak US: JoyCar ga napaja, a TRIG i ECHO idu kroz kontakte P8 i P12 do PIC-a. Između pina E i kontakta P12 je na JoyCar ploči čip, pa zvučni test ne pokazuje vezu; da ECHO stiže na P12 provjeravamo mjerenjem ("Šta još ne znamo"). Za svaki slučaj na našoj ploči je i rezervni konektor za HC-SR04. IR senzor je jedini senzor koji se kablom priključuje direktno na našu ploču.
 
