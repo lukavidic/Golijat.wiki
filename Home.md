@@ -7,3 +7,9 @@ Autonomna mobilna platforma sa integrisanim elektromagnetskim topom. Projekat iz
 - [[Arhitektura sistema]]
 - [[Odluke i odgovori]]
 - [[Tabela pinova]]
+
+## Komponente
+
+Opis svake komponente, povezivanje, biblioteka i jedinični test.
+
+- [IR distance click](IR-distance-click)
