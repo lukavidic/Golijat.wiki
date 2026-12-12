@@ -26,7 +26,7 @@ Svi konektori su letvice sa korakom 2,54 mm. Pin 1 je označen kvadratnim padom,
 | 5 | PGC1 |
 | 6 | – |
 
-PICkit ne smije napajati ploču dok je ploča u JoyCar-u. U MPLAB-u isključiti napajanje mete sa programatora.
+PICkit ne smije napajati ploču dok je ploča u JoyCar-u. U MPLAB IPE programatoru isključiti napajanje mete sa programatora.
 
 **J4 – ESP-01** (gledano sa strane čipa, antena prema van)
 
