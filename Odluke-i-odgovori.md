@@ -51,3 +51,17 @@ Ovdje bilježimo sve što je odlučeno ili potvrđeno (od asistenta, profesora i
 | 21.11. | Koji programski konektor? | Na ploči oba: za mikroProg (2×5) i za PICkit (1×6), na iste veze. Lemi se onaj koji treba | tim |
 | 21.11. | Šta ako JoyCar-ov 3.3 V ne izdrži ESP i IR senzor? | Na ploči je rezervno mjesto za naš regulator 3.3 V (ne lemi se dok ne zatreba) | tim |
 | 21.11. | Gdje je otpornik za pražnjenje kondenzatora topa? | Na samom kondenzatoru (na topu). Napon kondenzatora ima svoj konektor | tim |
+| 24.11. | Koliko kondenzatora uz PIC? | Po dva od 100 nF na pinove napajanja | asistent |
+| 24.11. | Kako se ESP-01 stavlja na ploču? | U ženski konektor, da se može izvaditi | asistent |
+| 24.11. | Kakva je ploča i ko je pravi? | Dvoslojna, standardna debljina (1,6 mm), JLCPCB. U KiCad-u pravila malo strožija od proizvođačevih. Najviše 10 × 10 cm | asistent |
+| 24.11. | Koje komponente i otisci? | Komponente sa Mouser-a. SMD otpornici i kondenzatori 0805 (ne manji), za konektore standardni pin header | asistent |
+| 24.11. | Kojim programatorom programiramo ploču? | PICkit. Konektor za mikroProg je izbačen sa šeme | asistent |
+| 28.11. | Ko lemi ploču? | Tim sam, ručno. Ploča se naručuje gola | asistent |
+| 28.11. | Treba li LED za status na RA3? | Ne. Izbačena je, a RA3 ide na konektor za proširenje kao još jedna rezerva | tim |
+| 28.11. | Površinska obrada ploče? | HASL (najjeftinije). ENIG bi bio bolji za kontakte u slotu, ali je skuplji | tim |
+| 30.11. | Kad je gotov prvi PCB? | PCB v0.1 završen, DRC bez grešaka | tim |
+| 05.12. | Kako se napaja top? | Top je stigao gotov, sa svojom pločom i svojim baterijama. JP1 na našoj ploči ostaje otvoren, F1 se ne lemi | tim |
+| 05.12. | Do kojeg napona se puni kondenzator topa? | Izmjereno oko 51 V. Djelitelj na našoj ploči (200 kΩ / 10 kΩ) mjeri do oko 69 V | tim (mjerenje) |
+| 06.12. | Odakle 3,3 V za ploču? | Sa JoyCar-a, preko R30 (0 Ω). Rezervni LDO (U3, R31) se ne lemi | tim |
+| 06.12. | Ko naručuje ploču i komponente? | Profesor: ploču na JLCPCB-u, komponente na Mouser-u. Mi šaljemo Gerbere i BOM. BOM sa najjeftinijim odgovarajućim dijelovima i par rezervnih komada | profesor, asistent |
+| 10.12. | Šta je poslano na narudžbu? | Gerberi i BOM za ploču v0.2, poslani profesoru | tim |

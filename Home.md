@@ -8,6 +8,16 @@ Autonomna mobilna platforma sa integrisanim elektromagnetskim topom. Projekat iz
 - [[Odluke i odgovori]]
 - [[Tabela pinova]]
 
+## Upravljačka ploča
+
+Šema, PCB i proizvodnja naše ploče sa PIC24.
+
+- [[Upravljačka ploča]]
+- [[Šema]]
+- [[PCB]]
+- [[Konektori i kratkospojnici]]
+- [[Proizvodnja i BOM]]
+
 ## Komponente
 
 Opis svake komponente, povezivanje, biblioteka i jedinični test.

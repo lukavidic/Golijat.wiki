@@ -107,6 +107,8 @@ PIC24FJ64GA702 ima 28 nožica, ali je 7 zauzeto napajanjem, VCAP-om i MCLR-om, p
 
 ## 3. Napajanje
 
+> Ovo je plan iz novembra. Kako je napajanje na kraju urađeno na ploči (R30/R31, JP1, top sa svojim baterijama) piše na stranicama [[Šema]] i [[Konektori i kratkospojnici]].
+
 **Šta dolazi kroz slot:** od napona samo **3V** i **GND**. **Kontakta za 5 V na ivici micro:bit-a nema** (micro:bit dokumentacija za ivični konektor; isto pokazuje i Joy-IT pregledni dijagram JoyCar ploče). Uz to, nije potvrđeno da li JoyCar na kontakt 3V daje napon ili ga očekuje od micro:bit-a. Zato kontakt 3V ne koristimo za napajanje.
 
 **Plan: napajanje kablom sa reda pinova JoyCar ploče, bez regulatora na našoj ploči.** Na tom redu pinova očekujemo 3.3 V, 5 V i oko 6.4 V (izmjeriti, vidi "Šta još ne znamo").
@@ -243,3 +245,4 @@ U svakom stanju vozilo šalje log poruke aplikaciji (npr. "meta pronađena", "is
 
 - **Tabela pinova** je na posebnoj stranici [[Tabela pinova]] (dogovorena 21.11.). Sljedeće **biramo komponente**.
 - Zatim crtamo **električnu šemu**, pa **štampanu ploču**. Sve osim topa se može crtati odmah. Za top na šemu idu konektori i zaštita (osigurač, kratkospojnik, pull-down, djelitelj sa zaštitom); otpornik za pražnjenje je na samom kondenzatoru topa, a vrijednosti se upisuju kad stigne komplet. Ploča ide u fabrikaciju okvirno do kraja novembra.
+- **Stanje 10.12.:** šema i PCB su gotovi, a Gerberi i BOM poslani na narudžbu. Opis ploče je na stranici [[Upravljačka ploča]].
