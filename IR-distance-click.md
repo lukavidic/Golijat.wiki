@@ -34,7 +34,7 @@ Senzor ima jedan izlaz (OUT) koji ide na analogni pin mikrokontrolera, plus napa
 
 Na modulu PWR SEL mora biti na **3.3 V**. Ako bi senzor napajali sa 5 V, izlaz bi mogao preći 3.3 V na ADC pinu, a i kalibracija važi samo za napon na kojem je rađena.
 
-IR dioda vuče velike strujne impulse, pa smo na ploči uz konektor senzora stavili kondenzatore 100 µF i 100 nF.
+IR dioda vuče velike strujne impulse, pa smo na liniju 3,3 V na ploči stavili kondenzatore 100 µF i 100 nF (C13 i C14). Nisu odmah uz konektor J8, nego na drugoj strani ploče.
 
 ## Kalibracija
 
