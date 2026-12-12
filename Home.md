@@ -13,3 +13,4 @@ Autonomna mobilna platforma sa integrisanim elektromagnetskim topom. Projekat iz
 Opis svake komponente, povezivanje, biblioteka i jedinični test.
 
 - [IR distance click](IR-distance-click)
+- [Servo motor](Servo-motor)
