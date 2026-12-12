@@ -2,7 +2,7 @@
 
 Svi konektori su letvice sa korakom 2,54 mm. Pin 1 je označen kvadratnim padom, a nazivi pinova su na donjoj strani ploče.
 
-> **Ploču u utor i kablove utikati samo kad je JoyCar ugašen.** Konektori nemaju ključ, pa prije prvog uključivanja multimetrom provjeriti napone na kablu.
+> **Ploču u utor i kablove utikati samo kad je JoyCar ugašen.** Konektori se mogu utaknuti i naopako. Zato prije prvog uključivanja multimetrom provjeriti napone na kablu.
 
 ## Konektori
 
