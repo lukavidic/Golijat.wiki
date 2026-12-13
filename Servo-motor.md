@@ -8,19 +8,38 @@ Koristimo standardni mikro servo motor na kojem je montiran IR distance senzor. 
 | :--- | :--- |
 | Aktuator | Standardni PWM servo motor (0° – 180°) |
 | Napajanje | 5 V |
+| Takt mikrokontrolera | $F_{osc} = 8\text{ MHz}$ ($F_{cy} = 4\text{ MHz}$) |
 | Upravljanje | PWM signal (50 Hz / perioda 20 ms) |
 | Opseg koji koristimo | 0° – 180° (sredina na 90°) |
 | Konektor | 3-pinski JST-XH |
 
 ## Kako radi
 
-Servo motor u sebi ima mali DC motor, zupčanike, potenciometar za mjerenje trenutnog ugla i kontrolnu elektroniku. Položaj osovine zadajemo širinom pozitivnog impulsa (duty cycle) u okviru periode od **20 ms** (frekvencija **50 Hz**):
+Servo motor u sebi ima mali DC motor, zupčanike, potenciometar za mjerenje trenutnog ugla i kontrolnu elektroniku. Položaj osovine zadajemo širinom pozitivnog impulsa (*duty cycle*) u okviru periode od **20 ms** (frekvencija **50 Hz**):
 
-* impuls širine ~1 ms → ugao **0°** (krajnje lijevo)
-* impuls širine ~1.5 ms → ugao **90°** (sredina / pravo naprijed)
-* impuls širine ~2 ms → ugao **180°** (krajnje desno)
+- impuls širine ~1 ms ($1000\text{ }\mu\text{s}$) → ugao **0°** (krajnje lijevo)
+- impuls širine ~1.5 ms ($1500\text{ }\mu\text{s}$) → ugao **90°** (sredina / pravo naprijed)
+- impuls širine ~2 ms ($2000\text{ }\mu\text{s}$) → ugao **180°** (krajnje desno)
 
 Kontroler unutar serva stalno poredi zadati impuls sa položajem potenciometra i pomjera osovinu dok ne dostigne traženi ugao.
+
+### Proračun tajmera i PWM registara ($F_{osc} = 8\text{ MHz}$)
+
+Za takt oscilatora $F_{osc} = 8\text{ MHz}$, instrukcijska frekvencija mikrokontrolera iznosi:
+
+$$F_{cy} = \frac{F_{osc}}{2} = \frac{8\text{ MHz}}{2} = 4\text{ MHz}$$
+
+Korištenjem **Timer2** modula sa preskalerom **1:8** (`T2CONbits.TCKPS = 0b01`), frekvencija brojanja tajmera i trajanje jednog koraka (*tick*-a) su:
+
+$$F_{timer} = \frac{F_{cy}}{8} = \frac{4\text{ MHz}}{8} = 500\text{ kHz} \implies T_{tick} = \frac{1}{500\text{ kHz}} = 2\text{ }\mu\text{s}$$
+
+Za periodu PWM signala od $20\text{ ms}$ ($20000\text{ }\mu\text{s}$), vrijednost registra periode `PR2` podešava se na:
+
+$$\text{PR2} = \frac{20000\text{ }\mu\text{s}}{2\text{ }\mu\text{s}} - 1 = 10000 - 1 = 9999$$
+
+Pošto jedan *tick* traje tačno $2\text{ }\mu\text{s}$, vrijednost koja se upisuje u registar `OC1RS` za proizvoljnu širinu impulsa dobija se jednostavnim dijeljenjem sa 2:
+
+$$\text{OC1RS} = \frac{t_{pulse}\text{ }[\mu\text{s}]}{2}$$
 
 ## Povezivanje
 
@@ -38,16 +57,16 @@ Napajanje serva uzimamo sa **5 V** linije, dok je masa (`GND`) zajednička sa mi
 
 Kalibraciju krajnjih položaja radili smo na EasyPIC Fusion v7 ploči kako osovina ne bi udarala u mehanički graničnik na 0° i 180° (što izaziva zujanje i nepotrebno grijanje motora).
 
-| Ugao | Širina impulsa | Položaj senzora |
-| :--- | :--- | :--- |
-| 0° | ~1.0 ms | Krajnje lijevo |
-| 45° | ~1.25 ms | Polulijevo |
-| 90° | ~1.5 ms | Pravo naprijed (nulti položaj) |
-| 135° | ~1.75 ms | Poludesno |
-| 180° | ~2.0 ms | Krajnje desno |
+| Ugao | Širina impulsa | Vrijednost `OC1RS` (*tick*-ovi) | Položaj senzora |
+| :--- | :--- | :--- | :--- |
+| 0° | $1000\text{ }\mu\text{s}$ (~1.0 ms) | `500` | Krajnje lijevo |
+| 45° | $1250\text{ }\mu\text{s}$ (~1.25 ms) | `625` | Polulijevo |
+| 90° | $1500\text{ }\mu\text{s}$ (~1.5 ms) | `750` | Pravo naprijed (nulti položaj) |
+| 135° | $1750\text{ }\mu\text{s}$ (~1.75 ms) | `875` | Poludesno |
+| 180° | $2000\text{ }\mu\text{s}$ (~2.0 ms) | `1000` | Krajnje desno |
 
-* Ako se zada ugao manji od 0° ili veći od 180°, biblioteka automatski ograničava vrijednost na dozvoljeni opseg `[0, 180]`.
-* Nakon zadavanja novog ugla potrebno je sačekati oko 200–300 ms da osovina fizički stigne u položaj prije očitavanja IR senzora.
+- Ako se zada ugao manji od 0° ili veći od 180°, biblioteka automatski ograničava vrijednost na dozvoljeni opseg `[0, 180]`.
+- Nakon zadavanja novog ugla potrebno je sačekati oko 200–300 ms da osovina fizički stigne u položaj prije očitavanja IR senzora.
 
 ## Biblioteka
 
@@ -55,15 +74,17 @@ Fajlovi: `firmware/lib/servo.h` i `firmware/lib/servo.c`
 
 | Funkcija | Šta radi |
 | :--- | :--- |
-| `void Servo_Init(void)` | podesi Timer2/3 i OC1 modul za PWM od 50 Hz i postavi servo na 90° |
-| `void Servo_SetAngle(unsigned int angle)` | postavlja ugao serva u opsegu 0° – 180° |
+| `void Servo_Init(void)` | podesi Timer2 (`PR2 = 9999`, preskaler 1:8) i OC1 modul za PWM od 50 Hz ($F_{osc} = 8\text{ MHz}$) i postavi servo na 90° (`OC1RS = 750`) |
+| `void Servo_SetAngle(uint8_t angle)` | postavlja ugao serva u opsegu 0° – 180° |
+| `void Servo_SetPulseUs(uint16_t pulse_us)` | direktno zadaje širinu impulsa u mikrosekundama (`1000 – 2000 us`) |
 
 Konstante koje se mogu mijenjati za finu kalibraciju krajnjih tačaka:
 
-| Konstanta | Opis |
-| :--- | :--- |
-| `SERVO_MIN_TICKS` | broj taktova tajmera za ugao 0° (~1 ms) |
-| `SERVO_MAX_TICKS` | broj taktova tajmera za ugao 180° (~2 ms) |
+| Konstanta | Vrijednost (za 8 MHz) | Opis |
+| :--- | :--- | :--- |
+| `SERVO_PR2` | `9999` | vrijednost registra periode `PR2` za 50 Hz |
+| `SERVO_MIN_TICKS` | `500` | broj taktova tajmera za ugao 0° ($1000\text{ }\mu\text{s}$) |
+| `SERVO_MAX_TICKS` | `1000` | broj taktova tajmera za ugao 180° ($2000\text{ }\mu\text{s}$) |
 
 Primjer kako se koristi:
 
